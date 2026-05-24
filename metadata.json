@@ -1,0 +1,6 @@
+{
+  "name": "Referly",
+  "description": "Built for your next opportunity. A responsive, modern CRM-style app for managing job hunting contacts in India with real-time Firebase sync, robust searching, sorting, and specific owner controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
