@@ -1754,10 +1754,10 @@ function MainApp() {
             >
               <div className="p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm">
                 <h2 className="text-2xl font-bold text-slate-909 dark:text-white font-sans tracking-tight">
-                  Admin Portal
+                  CRM Admin Portal
                 </h2>
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Exclusively owned security controls for Referly
+                  Exclusively owned security controls for naveenjujarayjob@gmail.com
                 </p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">

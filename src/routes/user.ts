@@ -63,47 +63,14 @@ router.put("/profile", authenticateToken, async (req: AuthRequest, res) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { name, profileImage, currentPassword, newPassword } = req.body;
+    const { name, profileImage } = req.body;
     
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-    });
-
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
-
+    // Only allow updating name and profile image for now
     const updateData: any = {};
-    if (name) {
-      const trimmedName = name.trim();
-      if (!trimmedName) {
-        return res.status(400).json({ error: "Name cannot be empty" });
-      }
-      updateData.name = trimmedName;
-    }
-    if (profileImage !== undefined) {
-      updateData.profileImage = profileImage;
-    }
+    if (name) updateData.name = name;
+    if (profileImage !== undefined) updateData.profileImage = profileImage;
 
-    if (newPassword) {
-      if (!currentPassword) {
-        return res.status(400).json({ error: "Current password is required" });
-      }
-
-      const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
-      if (!isMatch) {
-         return res.status(401).json({ error: "Incorrect current password" });
-      }
-
-      const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\[\]|\\:;"'<>,.?/-]).{8,}$/;
-      if (!strongPasswordRegex.test(newPassword)) {
-        return res.status(400).json({ error: "Password must be at least 8 characters and include uppercase, lowercase, number, and special character." });
-      }
-
-      updateData.passwordHash = await bcrypt.hash(newPassword, 10);
-    }
-
-    const updatedUser = await prisma.user.update({
+    const user = await prisma.user.update({
       where: { id: req.user.id },
       data: updateData,
       select: {
@@ -115,7 +82,7 @@ router.put("/profile", authenticateToken, async (req: AuthRequest, res) => {
       },
     });
 
-    res.json({ success: true, user: updatedUser });
+    res.json({ success: true, user });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to update profile" });
