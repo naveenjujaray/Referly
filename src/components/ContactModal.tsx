@@ -3,8 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, Copy, CheckSquare } from 'lucide-react';
 import { Contact } from '../types';
 import { useToast } from './ToastContainer';
-import { db } from '../firebase';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db, doc, updateDoc, serverTimestamp } from '../lib/db';
 
 interface ContactModalProps {
   isOpen: boolean;

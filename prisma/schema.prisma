@@ -1,0 +1,98 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  profileImage String?
+  referralCode String      @unique
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  lastLogin    DateTime?
+  
+  referrals    Referral[]
+  analytics    Analytics?
+  earnings     Earnings[]
+}
+
+model Referral {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referralLink String
+  clicks       Int         @default(0)
+  conversions  Int         @default(0)
+  earnings     Float       @default(0.0)
+  createdAt    DateTime    @default(now())
+  
+  clickRecords Click[]
+}
+
+model Click {
+  id           String      @id @default(cuid())
+  referralId   String
+  referral     Referral    @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  ipAddress    String?
+  device       String?
+  country      String?
+  createdAt    DateTime    @default(now())
+}
+
+model Analytics {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalClicks    Int       @default(0)
+  totalReferrals Int       @default(0)
+  totalEarnings  Float     @default(0.0)
+  updatedAt      DateTime  @updatedAt
+}
+
+model Earnings {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount       Float
+  type         String
+  status       String
+  createdAt    DateTime    @default(now())
+}
+
+model Contact {
+  id               String   @id @default(cuid())
+  company          String
+  name             String
+  fullName         String
+  email            String
+  phone            String?
+  linkedin         String?
+  active           Boolean  @default(true)
+  ownerId          String
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  thumbsUpCount    Int      @default(0)
+  thumbsDownCount  Int      @default(0)
+  votedUsers       String?  // JSON string
+  linkedinVerified Boolean  @default(false)
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  contactId   String?
+  contactName String
+  company     String
+  action      String
+  userId      String
+  userName    String
+  timestamp   DateTime @default(now())
+}

@@ -11,13 +11,13 @@ import {
   serverTimestamp,
   writeBatch,
   enableIndexedDbPersistence
-} from 'firebase/firestore';
+} from './lib/db';
 import {
   signInWithPopup,
   signOut,
   onAuthStateChanged,
   User
-} from 'firebase/auth';
+} from './lib/auth';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
@@ -47,7 +47,8 @@ import {
   X
 } from 'lucide-react';
 
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
+import { db, googleProvider, handleFirestoreError, OperationType } from './lib/db';
+import { auth } from './lib/auth';
 import { Contact, ActivityLog, AppView } from './types';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import { HighlightText } from './components/HighlightText';
@@ -63,6 +64,7 @@ import { TermsOfUse } from './components/TermsOfUse';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { CommunityGuidelines } from './components/CommunityGuidelines';
 import { Footer } from './components/Footer';
+import { AuthForm } from './components/AuthForm';
 
 // Attempt to enable Firestore offline persistence
 try {
@@ -295,14 +297,7 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Sign In using Google Popup
-  const handleGoogleSignIn = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (e: any) {
-      showToast('error', `Authentication failed: ${e.message || 'Check connection'}`);
-    }
-  };
+  // Sign In removed
 
   // Sign Out
   const handleSignOut = async () => {
@@ -973,31 +968,7 @@ function MainApp() {
                 To Use Referly
               </span>
               
-              <button
-                onClick={handleGoogleSignIn}
-                className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-6 h-12 border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-98 cursor-pointer"
-                id="google-signin-btn"
-              >
-                <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" width="20" height="20">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.61a5.61 5.61 0 0 1-2.45 3.72v3.08h3.95c2.31-2.13 3.63-5.26 3.63-8.65z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.95-3.08c-1.1.74-2.5 1.18-3.98 1.18-3.06 0-5.64-2.06-6.57-4.84H1.38v3.18A11.98 11.98 0 0 0 12 24z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.43 14.35A7.16 7.16 0 0 1 5 12c0-.82.14-1.62.4-2.38V6.44H1.38A11.97 11.97 0 0 0 0 12c0 2.25.62 4.4 1.72 6.25l3.71-2.9z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.28 2.68 1.38 6.44l4.05 3.14c.93-2.78 3.51-4.83 6.57-4.83z"
-                  />
-                </svg>
-                <span>Continue with Google account</span>
-              </button>
+              <AuthForm />
             </motion.div>
           </div>
         </main>
@@ -1783,10 +1754,10 @@ function MainApp() {
             >
               <div className="p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm">
                 <h2 className="text-2xl font-bold text-slate-909 dark:text-white font-sans tracking-tight">
-                  CRM Admin Portal
+                  Admin Portal
                 </h2>
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Exclusively owned security controls for naveenjujarayjob@gmail.com
+                  Exclusively owned security controls for Referly
                 </p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
