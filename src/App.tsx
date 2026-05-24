@@ -1,23 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-  collection,
-  query,
-  orderBy,
-  onSnapshot,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  writeBatch,
-  enableIndexedDbPersistence
-} from 'firebase/firestore';
-import {
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged,
-  User
-} from 'firebase/auth';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
@@ -47,7 +28,16 @@ import {
   X
 } from 'lucide-react';
 
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
+import { 
+  auth, 
+  googleProvider, 
+  handleFirestoreError, 
+  OperationType,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  User 
+} from './supabase';
 import { Contact, ActivityLog, AppView } from './types';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import { HighlightText } from './components/HighlightText';
@@ -63,19 +53,6 @@ import { TermsOfUse } from './components/TermsOfUse';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { CommunityGuidelines } from './components/CommunityGuidelines';
 import { Footer } from './components/Footer';
-
-// Attempt to enable Firestore offline persistence
-try {
-  enableIndexedDbPersistence(db).catch((err) => {
-    if (err.code === 'failed-precondition') {
-      console.warn('Firestore persistence failed: multiple tabs open.');
-    } else if (err.code === 'unimplemented-device') {
-      console.warn('Firestore persistence failed: browser has no support.');
-    }
-  });
-} catch (e) {
-  console.warn('IndexedDB persistence setup skipped due to environment constraint.');
-}
 
 export default function App() {
   return (
@@ -232,60 +209,72 @@ function MainApp() {
     }
   }, [isDarkMode]);
 
-  // Real-time Firestore sync of contacts
+  // API database synchronization helpers
+  const fetchContacts = useCallback(async () => {
+    if (!user) return;
+    try {
+      const response = await fetch('/api/contacts');
+      if (response.ok) {
+        const data = await response.json();
+        // Convert ISO timestamps back to Date objects for schema matching
+        const formatted = data.map((c: any) => ({
+          ...c,
+          createdAt: c.createdAt ? new Date(c.createdAt) : null,
+          updatedAt: c.updatedAt ? new Date(c.updatedAt) : null,
+        }));
+        setContacts(formatted);
+      }
+    } catch (e) {
+      console.warn('Syncing contacts failed:', e);
+    } finally {
+      setIsDataLoading(false);
+    }
+  }, [user]);
+
+  const fetchActivityLogs = useCallback(async () => {
+    if (!user || !isAdmin) return;
+    try {
+      const response = await fetch('/api/activity_logs');
+      if (response.ok) {
+        const data = await response.json();
+        const formatted = data.map((l: any) => ({
+          ...l,
+          timestamp: l.timestamp ? new Date(l.timestamp) : null
+        }));
+        setActivityLogs(formatted);
+      }
+    } catch (e) {
+      console.warn('Syncing activity logs failed:', e);
+    }
+  }, [user, isAdmin]);
+
+  // Sync contacts on auth load and periodically every 7 seconds
   useEffect(() => {
     if (!user) {
       setContacts([]);
+      setIsDataLoading(false);
       return;
     }
 
     setIsDataLoading(true);
-    const contactsQuery = query(collection(db, 'contacts'), orderBy('createdAt', 'desc'));
+    fetchContacts();
 
-    const unsubscribe = onSnapshot(
-      contactsQuery,
-      (snapshot) => {
-        const list: Contact[] = [];
-        snapshot.forEach((docSnap) => {
-          list.push({ id: docSnap.id, ...docSnap.data() } as Contact);
-        });
-        setContacts(list);
-        setIsDataLoading(false);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.GET, 'contacts');
-        setIsDataLoading(false);
-      }
-    );
+    const interval = setInterval(fetchContacts, 7000);
+    return () => clearInterval(interval);
+  }, [user, fetchContacts]);
 
-    return () => unsubscribe();
-  }, [user]);
-
-  // Real-time Firestore sync of activity logs
+  // Sync activity logs on auth/admin load and periodically every 7 seconds
   useEffect(() => {
     if (!user || !isAdmin) {
       setActivityLogs([]);
       return;
     }
 
-    const logsQuery = query(collection(db, 'activity_logs'), orderBy('timestamp', 'desc'));
+    fetchActivityLogs();
 
-    const unsubscribe = onSnapshot(
-      logsQuery,
-      (snapshot) => {
-        const list: ActivityLog[] = [];
-        snapshot.forEach((docSnap) => {
-          list.push({ id: docSnap.id, ...docSnap.data() } as ActivityLog);
-        });
-        setActivityLogs(list);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.GET, 'activity_logs');
-      }
-    );
-
-    return () => unsubscribe();
-  }, [user, isAdmin]);
+    const interval = setInterval(fetchActivityLogs, 7000);
+    return () => clearInterval(interval);
+  }, [user, isAdmin, fetchActivityLogs]);
 
   // Debounced Search term (300ms)
   useEffect(() => {
@@ -323,17 +312,22 @@ function MainApp() {
   ) => {
     if (!user) return;
     try {
-      await addDoc(collection(db, 'activity_logs'), {
-        contactName,
-        company,
-        action,
-        userId: user.email,
-        userName: user.displayName || 'Authorized Member',
-        timestamp: serverTimestamp()
+      const response = await fetch('/api/activity_logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactName,
+          company,
+          action,
+          userId: user.email,
+          userName: user.displayName || 'Authorized Member',
+        })
       });
+      if (response.ok) {
+        fetchActivityLogs();
+      }
     } catch (e) {
-      // Slidely log, do not crash if logs fail
-      console.warn('Logging activity was blocked by Security Rules or Quota.');
+      console.warn('Logging activity failed on server REST call:', e);
     }
   };
 
@@ -344,7 +338,7 @@ function MainApp() {
     // Optimistically update React State
     const actionLabel = selectedContactForEdit ? 'updated' : 'created';
     
-    // Cloud Firestore mutations
+    // API mutations
     if (selectedContactForEdit) {
       // Admin Check (Only naveen can edit)
       if (!isAdmin) {
@@ -365,13 +359,18 @@ function MainApp() {
       );
 
       try {
-        const contactRef = doc(db, 'contacts', originalContact.id);
-        await updateDoc(contactRef, {
-          ...contactPayload,
-          updatedAt: serverTimestamp()
+        const response = await fetch(`/api/contacts/${originalContact.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(contactPayload)
         });
 
+        if (!response.ok) {
+          throw new Error('API server returned error status');
+        }
+
         await createActivityLog(contactPayload.name, contactPayload.company, 'updated');
+        fetchContacts();
         showToast('success', `Contact '${contactPayload.name}' saved successfully`);
       } catch (error) {
         // Revert Optimistic
@@ -395,15 +394,22 @@ function MainApp() {
       setContacts((prev) => [optimisticContact, ...prev]);
 
       try {
-        const docRef = await addDoc(collection(db, 'contacts'), {
-          ...contactPayload,
-          ownerId: user.email,
-          createdBy: user.displayName || 'Active Member',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
+        const response = await fetch('/api/contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...contactPayload,
+            ownerId: user.email,
+            createdBy: user.displayName || 'Active Member',
+          })
         });
 
+        if (!response.ok) {
+          throw new Error('API server returned error status');
+        }
+
         await createActivityLog(contactPayload.name, contactPayload.company, 'created');
+        fetchContacts();
         showToast('success', `Contact '${contactPayload.name}' created successfully`);
       } catch (error) {
         setContacts(originalList);
@@ -435,17 +441,24 @@ function MainApp() {
     );
 
     try {
-      const contactRef = doc(db, 'contacts', contact.id);
-      await updateDoc(contactRef, {
-        active: newActiveState,
-        updatedAt: serverTimestamp()
+      const response = await fetch(`/api/contacts/${contact.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          active: newActiveState
+        })
       });
+
+      if (!response.ok) {
+        throw new Error('API server returned error status');
+      }
 
       await createActivityLog(
         contact.name,
         contact.company,
         'updated'
       );
+      fetchContacts();
       showToast('success', `Status updated to ${newActiveState ? 'Active' : 'Inactive'}`);
     } catch (error) {
       // Revert Optimistic
@@ -487,13 +500,21 @@ function MainApp() {
       );
 
       try {
-        const contactRef = doc(db, 'contacts', contact.id);
-        await updateDoc(contactRef, {
-          thumbsUpCount: newThumbsUp,
-          thumbsDownCount: newThumbsDown,
-          votedUsers: newVotedUsers,
-          updatedAt: serverTimestamp()
+        const response = await fetch(`/api/contacts/${contact.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            thumbsUpCount: newThumbsUp,
+            thumbsDownCount: newThumbsDown,
+            votedUsers: newVotedUsers
+          })
         });
+
+        if (!response.ok) {
+          throw new Error('API server returned error status');
+        }
+
+        fetchContacts();
         showToast('success', 'Feedback removed.');
       } catch (error) {
         setContacts(originalList);
@@ -530,13 +551,19 @@ function MainApp() {
     );
 
     try {
-      const contactRef = doc(db, 'contacts', contact.id);
-      await updateDoc(contactRef, {
-        thumbsUpCount: newThumbsUp,
-        thumbsDownCount: newThumbsDown,
-        votedUsers: newVotedUsers,
-        updatedAt: serverTimestamp()
+      const response = await fetch(`/api/contacts/${contact.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          thumbsUpCount: newThumbsUp,
+          thumbsDownCount: newThumbsDown,
+          votedUsers: newVotedUsers
+        })
       });
+
+      if (!response.ok) {
+        throw new Error('API server returned error status');
+      }
 
       // Log feedback
       await createActivityLog(
@@ -545,6 +572,7 @@ function MainApp() {
         type === 'up' ? 'thumbs_up' : 'thumbs_down'
       );
 
+      fetchContacts();
       showToast('success', 'Feedback recorded. Thank you for your review!');
     } catch (error) {
       setContacts(originalList);
@@ -579,10 +607,16 @@ function MainApp() {
     });
 
     try {
-      const docRef = doc(db, 'contacts', targetId);
-      await deleteDoc(docRef);
+      const response = await fetch(`/api/contacts/${targetId}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        throw new Error('API server returned error status');
+      }
 
       await createActivityLog(contactToDelete.name, contactToDelete.company, 'deleted');
+      fetchContacts();
       showToast('success', `'${contactToDelete.name}' deleted successfully.`);
     } catch (error) {
       setContacts(originalList);
@@ -609,17 +643,22 @@ function MainApp() {
     setSelectedContactIds(new Set());
 
     try {
-      const batch = writeBatch(db);
-      idsToDelete.forEach((cId: string) => {
-        batch.delete(doc(db, 'contacts', cId));
+      const response = await fetch('/api/contacts/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: idsToDelete })
       });
-      await batch.commit();
+
+      if (!response.ok) {
+        throw new Error('API server returned error status');
+      }
 
       await createActivityLog(
         `${idsToDelete.length} Contacts`,
         'Multiple',
         'bulk_deleted'
       );
+      fetchContacts();
       showToast('success', `${idsToDelete.length} contacts deleted successfully`);
     } catch (e) {
       setContacts(originalList);

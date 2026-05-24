@@ -1,0 +1,38 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Contact {
+  id               String   @id @default(uuid())
+  company          String
+  name             String
+  fullName         String
+  email            String
+  phone            String?
+  linkedin         String?
+  active           Boolean  @default(true)
+  ownerId          String
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  thumbsUpCount    Int      @default(0)
+  thumbsDownCount  Int      @default(0)
+  votedUsers       Json?    // Stores voted users mapped by email like {"user@domain.com": "up" | "down"}
+  linkedinVerified Boolean  @default(false)
+}
+
+model ActivityLog {
+  id           String   @id @default(uuid())
+  contactId    String?
+  contactName  String
+  company      String
+  action       String   // created, updated, deleted, bulk_deleted, thumbs_up, thumbs_down
+  userId       String
+  userName     String
+  timestamp    DateTime @default(now())
+}

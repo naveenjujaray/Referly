@@ -30,7 +30,7 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ setView, isLoggedI
     {
       id: "sharing",
       title: "4. Data Sharing",
-      content: "Referly does not sell, trade, or distribute your personal professional records to marketing companies. We only communicate directory data with verified infrastructure modules (such as secure Firebase servers) or under absolute legal binding or cloud security protection requests."
+      content: "Referly does not sell, trade, or distribute your personal professional records to marketing companies. We only communicate directory data with verified infrastructure modules (such as secure Supabase and PostgreSQL servers) or under absolute legal binding or cloud security protection requests."
     },
     {
       id: "third-party",
@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ setView, isLoggedI
     {
       id: "security",
       title: "7. Security",
-      content: "We align standard authorization barriers and Firebase Security parameters to defend your records. However, no cloud workflow over public internet systems is verified to be 100% immune to leaks or visual system penetration."
+      content: "We align standard authorization barriers and Supabase or PostgreSQL Security parameters to defend your records. However, no cloud workflow over public internet systems is verified to be 100% immune to leaks or visual system penetration."
     },
     {
       id: "controls",

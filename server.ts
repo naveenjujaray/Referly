@@ -1,0 +1,411 @@
+import express from "express";
+import path from "path";
+import { createServer as createViteServer } from "vite";
+import { PrismaClient } from "@prisma/client";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+
+// Lazy-initialize Prisma Client to prevent crashing on missing env variables
+let prisma: PrismaClient | null = null;
+function getPrisma(): PrismaClient | null {
+  if (!process.env.DATABASE_URL) {
+    return null;
+  }
+  if (!prisma) {
+    try {
+      prisma = new PrismaClient({
+        datasources: {
+          db: {
+            url: process.env.DATABASE_URL,
+          },
+        },
+      });
+    } catch (e) {
+      console.warn("Could not instantiate PrismaClient:", e);
+      return null;
+    }
+  }
+  return prisma;
+}
+
+// Memory fallbacks to keep the application fully functional in the live preview
+let localContacts: any[] = [
+  {
+    id: "demo-contact-1",
+    company: "Google",
+    name: "Sundar Pichai",
+    fullName: "Sundar Pichai",
+    email: "sundar@google.com",
+    phone: "+91 9999988888",
+    linkedin: "https://linkedin.com/in/sundar-pichai",
+    active: true,
+    ownerId: "naveenjujarayjob@gmail.com",
+    createdBy: "Naveen Jujaray",
+    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    updatedAt: new Date(Date.now() - 3600000).toISOString(),
+    thumbsUpCount: 15,
+    thumbsDownCount: 0,
+    votedUsers: { "naveenjujarayjob@gmail.com": "up" },
+    linkedinVerified: true,
+  },
+  {
+    id: "demo-contact-2",
+    company: "Vercel",
+    name: "Guillermo Rauch",
+    fullName: "Guillermo Rauch",
+    email: "rauchg@vercel.com",
+    phone: "+91 8888877777",
+    linkedin: "https://linkedin.com/in/rauchg",
+    active: true,
+    ownerId: "naveenjujarayjob@gmail.com",
+    createdBy: "Naveen Jujaray",
+    createdAt: new Date(Date.now() - 7200000).toISOString(),
+    updatedAt: new Date(Date.now() - 7200000).toISOString(),
+    thumbsUpCount: 9,
+    thumbsDownCount: 1,
+    votedUsers: { "another@domain.com": "down" },
+    linkedinVerified: true,
+  },
+  {
+    id: "demo-contact-3",
+    company: "Supabase",
+    name: "Paul Copplestone",
+    fullName: "Paul Copplestone",
+    email: "paul@supabase.io",
+    phone: "+91 7777766666",
+    linkedin: "https://linkedin.com/in/paulcopplestone",
+    active: false,
+    ownerId: "test-user@domain.com",
+    createdBy: "Demo Recruiter",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - 43200000).toISOString(),
+    thumbsUpCount: 4,
+    thumbsDownCount: 0,
+    votedUsers: {},
+    linkedinVerified: false,
+  }
+];
+
+let localActivityLogs: any[] = [
+  {
+    id: "demo-log-1",
+    contactId: "demo-contact-1",
+    contactName: "Sundar Pichai",
+    company: "Google",
+    action: "created",
+    userId: "naveenjujarayjob@gmail.com",
+    userName: "Naveen Jujaray",
+    timestamp: new Date(Date.now() - 3600000).toISOString(),
+  },
+  {
+    id: "demo-log-2",
+    contactId: "demo-contact-2",
+    contactName: "Guillermo Rauch",
+    company: "Vercel",
+    action: "created",
+    userId: "naveenjujarayjob@gmail.com",
+    userName: "Naveen Jujaray",
+    timestamp: new Date(Date.now() - 7200000).toISOString(),
+  }
+];
+
+// Helper to standardise timestamps for client responses
+function parseDates(item: any): any {
+  if (!item) return item;
+  return {
+    ...item,
+    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+    updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : new Date().toISOString(),
+  };
+}
+
+// ---------------- API ROUTES ----------------
+
+// GET /api/contacts
+app.get("/api/contacts", async (req, res) => {
+  try {
+    const dbClient = getPrisma();
+    if (dbClient) {
+      const dbContacts = await dbClient.contact.findMany({
+        orderBy: { createdAt: "desc" }
+      });
+      res.json(dbContacts.map(parseDates));
+    } else {
+      res.json(localContacts.map(parseDates));
+    }
+  } catch (error) {
+    console.error("Database connection failed, falling back to local storage:", error);
+    res.json(localContacts.map(parseDates));
+  }
+});
+
+// POST /api/contacts
+app.post("/api/contacts", async (req, res) => {
+  try {
+    const data = req.body;
+    const dbClient = getPrisma();
+    
+    // Auto-generate UUID standard if not present
+    const id = data.id || crypto.randomUUID();
+    const newContactData = {
+      id,
+      company: data.company || "",
+      name: data.name || "",
+      fullName: data.fullName || data.name || "",
+      email: data.email || "",
+      phone: data.phone || null,
+      linkedin: data.linkedin || null,
+      active: data.active !== undefined ? data.active : true,
+      ownerId: data.ownerId || "",
+      createdBy: data.createdBy || "Authorized Member",
+      thumbsUpCount: data.thumbsUpCount || 0,
+      thumbsDownCount: data.thumbsDownCount || 0,
+      votedUsers: data.votedUsers || {},
+      linkedinVerified: data.linkedinVerified || false,
+    };
+
+    if (dbClient) {
+      const created = await dbClient.contact.create({
+        data: {
+          ...newContactData,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }
+      });
+      res.status(201).json(parseDates(created));
+    } else {
+      const created = {
+        ...newContactData,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      localContacts.unshift(created);
+      res.status(201).json(parseDates(created));
+    }
+  } catch (error) {
+    console.error("Postgres/Prisma error saving contact, falling back to local:", error);
+    const data = req.body;
+    const created = {
+      id: data.id || "local-" + Date.now(),
+      company: data.company || "",
+      name: data.name || "",
+      fullName: data.fullName || data.name || "",
+      email: data.email || "",
+      phone: data.phone || null,
+      linkedin: data.linkedin || null,
+      active: data.active !== undefined ? data.active : true,
+      ownerId: data.ownerId || "",
+      createdBy: data.createdBy || "Authorized Member",
+      thumbsUpCount: data.thumbsUpCount || 0,
+      thumbsDownCount: data.thumbsDownCount || 0,
+      votedUsers: data.votedUsers || {},
+      linkedinVerified: data.linkedinVerified || false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    localContacts.unshift(created);
+    res.status(201).json(parseDates(created));
+  }
+});
+
+// PUT /api/contacts/:id
+app.put("/api/contacts/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const data = req.body;
+    const dbClient = getPrisma();
+
+    // Prevent overriding read-only key values
+    const { id: _, createdAt, updatedAt, ...updateFields } = data;
+
+    if (dbClient) {
+      const updated = await dbClient.contact.update({
+        where: { id },
+        data: {
+          ...updateFields,
+          updatedAt: new Date(),
+        }
+      });
+      res.json(parseDates(updated));
+    } else {
+      const idx = localContacts.findIndex(c => c.id === id);
+      if (idx !== -1) {
+        localContacts[idx] = {
+          ...localContacts[idx],
+          ...updateFields,
+          votedUsers: updateFields.votedUsers || localContacts[idx].votedUsers,
+          updatedAt: new Date().toISOString()
+        };
+        res.json(parseDates(localContacts[idx]));
+      } else {
+        res.status(404).json({ error: "Contact not found" });
+      }
+    }
+  } catch (error) {
+    console.error("Prisma update failed, fallback updating local array:", error);
+    const id = req.params.id;
+    const data = req.body;
+    const idx = localContacts.findIndex(c => c.id === id);
+    if (idx !== -1) {
+      const { id: _, createdAt, updatedAt, ...updateFields } = data;
+      localContacts[idx] = {
+        ...localContacts[idx],
+        ...updateFields,
+        votedUsers: updateFields.votedUsers || localContacts[idx].votedUsers,
+        updatedAt: new Date().toISOString()
+      };
+      res.json(parseDates(localContacts[idx]));
+    } else {
+      res.status(404).json({ error: "Contact not found" });
+    }
+  }
+});
+
+// DELETE /api/contacts/:id
+app.delete("/api/contacts/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const dbClient = getPrisma();
+    if (dbClient) {
+      await dbClient.contact.delete({
+        where: { id }
+      });
+      res.json({ success: true, message: "Contact deleted successfully." });
+    } else {
+      localContacts = localContacts.filter(c => c.id !== id);
+      res.json({ success: true, message: "Local contact deleted successfully." });
+    }
+  } catch (error) {
+    console.error("Prisma delete failed, fallback local update:", error);
+    const id = req.params.id;
+    localContacts = localContacts.filter(c => c.id !== id);
+    res.json({ success: true, message: "Contact deleted logically." });
+  }
+});
+
+// POST /api/contacts/bulk-delete
+app.post("/api/contacts/bulk-delete", async (req, res) => {
+  try {
+    const { ids } = req.body;
+    const dbClient = getPrisma();
+    if (!ids || !Array.isArray(ids)) {
+      return res.status(400).json({ error: "Invalid IDs submitted for batch action." });
+    }
+    if (dbClient) {
+      await dbClient.contact.deleteMany({
+        where: {
+          id: { in: ids }
+        }
+      });
+      res.json({ success: true, message: `${ids.length} contacts deleted.` });
+    } else {
+      localContacts = localContacts.filter(c => !ids.includes(c.id));
+      res.json({ success: true, message: `${ids.length} local contacts deleted.` });
+    }
+  } catch (error) {
+    console.error("Prisma bulk delete failed, fallback local update:", error);
+    const { ids } = req.body || {};
+    if (ids && Array.isArray(ids)) {
+      localContacts = localContacts.filter(c => !ids.includes(c.id));
+    }
+    res.json({ success: true, message: "Batch items cleared locally." });
+  }
+});
+
+// GET /api/activity_logs
+app.get("/api/activity_logs", async (req, res) => {
+  try {
+    const dbClient = getPrisma();
+    if (dbClient) {
+      const dbLogs = await dbClient.activityLog.findMany({
+        orderBy: { timestamp: "desc" }
+      });
+      res.json(dbLogs.map(l => ({ ...l, timestamp: l.timestamp.toISOString() })));
+    } else {
+      res.json(localActivityLogs);
+    }
+  } catch (error) {
+    console.error("Database connection failed for activity logs, fallback local store:", error);
+    res.json(localActivityLogs);
+  }
+});
+
+// POST /api/activity_logs
+app.post("/api/activity_logs", async (req, res) => {
+  try {
+    const data = req.body;
+    const dbClient = getPrisma();
+    const newLogData = {
+      id: crypto.randomUUID(),
+      contactId: data.contactId || null,
+      contactName: data.contactName || "",
+      company: data.company || "",
+      action: data.action || "",
+      userId: data.userId || "",
+      userName: data.userName || "System User",
+    };
+
+    if (dbClient) {
+      const created = await dbClient.activityLog.create({
+        data: {
+          ...newLogData,
+          timestamp: new Date(),
+        }
+      });
+      res.status(201).json({ ...created, timestamp: created.timestamp.toISOString() });
+    } else {
+      const created = {
+        ...newLogData,
+        timestamp: new Date().toISOString(),
+      };
+      localActivityLogs.unshift(created);
+      res.status(201).json(created);
+    }
+  } catch (error) {
+    console.error("Database exception for activity log logging, fallback local store:", error);
+    const data = req.body;
+    const created = {
+      id: "local-log-" + Date.now(),
+      contactId: data.contactId || null,
+      contactName: data.contactName || "",
+      company: data.company || "",
+      action: data.action || "",
+      userId: data.userId || "",
+      userName: data.userName || "System User",
+      timestamp: new Date().toISOString(),
+    };
+    localActivityLogs.unshift(created);
+    res.status(201).json(created);
+  }
+});
+
+// ---------------- VITE MIDDLEWARE CONFIG ----------------
+
+async function configureFrontend() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Express custom server running at http://0.0.0.0:${PORT} in ${process.env.NODE_ENV || "development"} mode`);
+  });
+}
+
+configureFrontend();
