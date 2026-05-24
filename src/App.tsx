@@ -46,6 +46,7 @@ import { ReferlyHeroSVG } from './components/ReferlyHeroSVG';
 import { ReferlyBrandIcon } from './components/ReferlyBrandIcon';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ContactModal } from './components/ContactModal';
+import { GoogleSetupModal } from './components/GoogleSetupModal';
 import { BulkToolbar } from './components/BulkToolbar';
 import { ActivityLogsTable } from './components/ActivityLogsTable';
 import { Navbar } from './components/Navbar';
@@ -111,7 +112,7 @@ function MainApp() {
   const [sortField, setSortField] = useState<'name' | 'company' | 'active'>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [bypassEmail, setBypassEmail] = useState('naveenjujarayjob@gmail.com');
+  const [isGoogleSetupOpen, setIsGoogleSetupOpen] = useState(false);
 
   // Auto-reset current pagination page when any filtering or sorting changes
   useEffect(() => {
@@ -290,26 +291,12 @@ function MainApp() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (e: any) {
-      showToast('error', `Authentication failed: ${e.message || 'Check connection'}`);
+      if (e.message === 'GOOGLE_CREDENTIALS_MISSING') {
+        setIsGoogleSetupOpen(true);
+      } else {
+        showToast('error', `Authentication failed: ${e.message || 'Check connection'}`);
+      }
     }
-  };
-
-  // Instant developer / reviewer bypass sign in
-  const handleBypassSignIn = () => {
-    const email = bypassEmail.trim().toLowerCase();
-    if (!email) {
-      showToast('error', 'Please enter a valid email address.');
-      return;
-    }
-    const mockUser: User = {
-      uid: "bypass-" + Math.random().toString(36).substring(2, 9),
-      email: email,
-      displayName: email === 'naveenjujarayjob@gmail.com' ? 'Naveen Jujaray' : 'Authorized Member',
-      photoURL: "https://lh3.googleusercontent.com/a/default-user=s96-c",
-      emailVerified: true
-    };
-    auth.setCurrentUser(mockUser);
-    showToast('success', `Logged in successfully as ${email}`);
   };
 
   // Sign Out
@@ -1057,38 +1044,17 @@ function MainApp() {
                 <span>Continue with Google</span>
               </button>
 
-              <div className="relative my-6 text-center">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-                </div>
-                <span className="relative px-3 bg-white dark:bg-slate-900 text-[10px] text-slate-400 dark:text-slate-500 font-mono uppercase tracking-widest">
-                  or developer bypass
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-[10px] text-slate-400 dark:text-slate-500 block font-mono uppercase tracking-wider mb-1.5">
-                    Authorized Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={bypassEmail}
-                    onChange={(e) => setBypassEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100/50 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white transition-all font-sans"
-                    placeholder="name@example.com"
-                  />
-                </div>
+              <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/80 text-center space-y-3">
+                <p className="text-xs text-slate-405 dark:text-slate-500 leading-relaxed font-sans">
+                  Referly protects user credentials via secure, dedicated OAuth handshakes directly with Google servers.
+                </p>
                 <button
                   type="button"
-                  onClick={handleBypassSignIn}
-                  className="w-full flex items-center justify-center bg-[#1e293b] hover:bg-slate-800 text-white dark:bg-blue-600 dark:hover:bg-blue-700 font-bold text-sm px-5 h-11 rounded-xl shadow-sm transition-all active:scale-98 cursor-pointer"
+                  onClick={() => setIsGoogleSetupOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-mono tracking-wide text-blue-600 hover:text-blue-750 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition-all hover:underline cursor-pointer"
                 >
-                  Bypass & Auth Instantly
+                  🔑 Google OAuth Integration Guide
                 </button>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-sans text-center mt-2 leading-relaxed">
-                  Tip: Use <code className="bg-slate-100 dark:bg-slate-950 px-1 py-0.5 rounded text-amber-600 dark:text-amber-400 font-mono">naveenjujarayjob@gmail.com</code> to grant administrator dashboard credentials.
-                </p>
               </div>
             </motion.div>
           </div>
@@ -2081,6 +2047,12 @@ function MainApp() {
         onClose={() => setIsContactModalOpen(false)}
         onSave={handleSaveContact}
         contact={selectedContactForEdit}
+      />
+
+      {/* Google Sign-In Setup & Diagnostic Guide Modal */}
+      <GoogleSetupModal
+        isOpen={isGoogleSetupOpen}
+        onClose={() => setIsGoogleSetupOpen(false)}
       />
 
       {/* Delete Item Warn Modal Dialog */}

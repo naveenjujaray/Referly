@@ -180,6 +180,221 @@ function parseDates(item: any): any {
 
 // ---------------- API ROUTES ----------------
 
+// GET /api/auth/google/url?origin=<client-origin>
+app.get("/api/auth/google/url", (req, res) => {
+  const origin = (req.query.origin as string) || "https://referlyhub.vercel.app";
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    return res.json({
+      error: "credentials_missing",
+      message: "Google OAuth credentials are not configured in environment variables (GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET)."
+    });
+  }
+
+  // Construct Google Auth URL
+  const redirectUri = `${origin}/api/auth/google/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    prompt: "consent",
+    access_type: "offline",
+    state: encodeURIComponent(origin)
+  });
+
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  res.json({ url: authUrl });
+});
+
+// GET /api/auth/google/callback
+app.get(["/api/auth/google/callback", "/api/auth/google/callback/"], async (req, res) => {
+  const code = req.query.code as string;
+  const state = req.query.state as string;
+
+  if (!code) {
+    return res.status(400).send("Authorization code is missing");
+  }
+
+  let origin = "https://referlyhub.vercel.app";
+  if (state) {
+    try {
+      origin = decodeURIComponent(state);
+    } catch (e) {
+      console.warn("Could not decode state origin parameter:", e);
+    }
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const redirectUri = `${origin}/api/auth/google/callback`;
+
+  try {
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId || "",
+        client_secret: clientSecret || "",
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code"
+      })
+    });
+
+    if (!tokenResponse.ok) {
+      const errText = await tokenResponse.text();
+      throw new Error(`Google token exchange failed: ${errText}`);
+    }
+
+    const tokens = await tokenResponse.json() as any;
+    const accessToken = tokens.access_token;
+
+    if (!accessToken) {
+      throw new Error("No access_token returned from Google Auth exchange");
+    }
+
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      }
+    });
+
+    if (!profileResponse.ok) {
+      const errText = await profileResponse.text();
+      throw new Error(`Google userinfo fetching failed: ${errText}`);
+    }
+
+    const profile = await profileResponse.json() as any;
+
+    const userPayload = {
+      uid: profile.sub,
+      email: profile.email || "",
+      displayName: profile.name || "Authorized Member",
+      photoURL: profile.picture || null,
+      emailVerified: profile.email_verified || true
+    };
+
+    res.send(`
+      <html>
+        <head>
+          <title>Authenticating with Google...</title>
+          <style>
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 100vh;
+              background-color: #0f172a;
+              color: #f8fafc;
+              margin: 0;
+            }
+            .container {
+              text-align: center;
+              padding: 2rem;
+            }
+            .spinner {
+              border: 3px solid rgba(255, 255, 255, 0.1);
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              border-left-color: #3b82f6;
+              animation: spin 1s linear infinite;
+              margin: 0 auto 1rem auto;
+            }
+            @keyframes spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="spinner"></div>
+            <h3>Google Authentication Successful!</h3>
+            <p>Syncing your session and returning to Referly Hub...</p>
+          </div>
+          <script>
+            try {
+              if (window.opener) {
+                window.opener.postMessage({ 
+                  type: 'OAUTH_AUTH_SUCCESS', 
+                  user: ${JSON.stringify(userPayload)} 
+                }, '*');
+                window.close();
+              } else {
+                localStorage.setItem("referer_user_session", JSON.stringify(${JSON.stringify(userPayload)}));
+                window.location.href = '/';
+              }
+            } catch (err) {
+              console.error("Popup message delivery failed:", err);
+              document.body.innerHTML = "<div class='container'><h3>Authentication Successful!</h3><p>Could not close window automatically. You may close this tab and refresh the main app page.</p></div>";
+            }
+          </script>
+        </body>
+      </html>
+    `);
+  } catch (error: any) {
+    console.error("Google authentication callback exception:", error);
+    res.status(500).send(`
+      <html>
+        <head>
+          <title>Authentication Error</title>
+          <style>
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 100vh;
+              background-color: #0f172a;
+              color: #f8fafc;
+              margin: 0;
+            }
+            .container {
+              max-width: 480px;
+              text-align: center;
+              padding: 2rem;
+              border: 1px solid #ef4444;
+              border-radius: 12px;
+              background: #1e1b4b;
+              box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            }
+            h3 { color: #ef4444; margin-top: 0; }
+            button {
+              background: #3b82f6;
+              color: white;
+              border: none;
+              padding: 10px 20px;
+              border-radius: 8px;
+              font-size: 14px;
+              cursor: pointer;
+              margin-top: 1rem;
+              font-weight: 500;
+              transition: background 0.15s ease;
+            }
+            button:hover {
+              background: #2563eb;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h3>Authentication Failed</h3>
+            <p>${error?.message || "An error occurred during Google sign-in. Please ensure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are configured correctly."}</p>
+            <button onclick="window.close()">Close Window</button>
+          </div>
+        </body>
+      </html>
+    `);
+  }
+});
+
 // GET /api/contacts
 app.get("/api/contacts", async (req, res) => {
   try {

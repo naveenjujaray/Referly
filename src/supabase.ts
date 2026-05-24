@@ -61,6 +61,19 @@ class SupabaseAuthCompat {
               photoURL: nextSession.user.user_metadata?.avatar_url || null,
               emailVerified: true
             };
+            
+            // If running inside a popup, notify the opener (parent) and close
+            try {
+              if (window.opener) {
+                window.opener.postMessage({
+                  type: 'OAUTH_AUTH_SUCCESS',
+                  user: this.currentUserObj
+                }, '*');
+                window.close();
+              }
+            } catch (postErr) {
+              console.warn("Could not notify parent window on auth state change:", postErr);
+            }
           } else {
             this.currentUserObj = null;
           }
@@ -77,6 +90,19 @@ class SupabaseAuthCompat {
             emailVerified: true
           };
           this.notify();
+          
+          // If running inside a popup (e.g. redirected and reloaded), notify and close
+          try {
+            if (window.opener) {
+              window.opener.postMessage({
+                type: 'OAUTH_AUTH_SUCCESS',
+                user: this.currentUserObj
+              }, '*');
+              window.close();
+            }
+          } catch (postErr) {
+            console.warn("Could not notify parent window on init session:", postErr);
+          }
           return;
         }
       } catch (err) {
@@ -128,32 +154,144 @@ export const auth = new SupabaseAuthCompat();
 
 // Compatibility functions mimicking old imports in components
 export async function signInWithPopup(compatAuthObj: any, provider: any): Promise<any> {
-  // If real Supabase is configured and initialized, perform OAuth flow
+  const origin = window.location.origin;
+
+  // 1. If physical Supabase is configured, use real Supabase Google Sign-In with OAuth redirect inside popup
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin
+          redirectTo: origin,
+          skipBrowserRedirect: true
         }
       });
       if (error) throw error;
-      return data;
+      if (!data?.url) {
+        throw new Error("No authorization URL returned from Supabase.");
+      }
+
+      // Return a promise that resolves when the popup sends back OAUTH_AUTH_SUCCESS
+      return new Promise((resolve, reject) => {
+        const authWindow = window.open(
+          data.url,
+          "google_oauth_popup",
+          "width=600,height=700"
+        );
+
+        if (!authWindow) {
+          reject(new Error("POPUP_BLOCKED"));
+          return;
+        }
+
+        const handleMessage = (event: MessageEvent) => {
+          const messageOrigin = event.origin;
+          if (
+            !messageOrigin.endsWith('.run.app') && 
+            !messageOrigin.includes('localhost') && 
+            !messageOrigin.includes('referlyhub.vercel.app') && 
+            !messageOrigin.includes('vercel.app')
+          ) {
+            return;
+          }
+
+          if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+            const userObj = event.data.user;
+            if (userObj) {
+              auth.setCurrentUser(userObj);
+              window.removeEventListener('message', handleMessage);
+              clearInterval(checkClosedInterval);
+              resolve({ user: userObj });
+            }
+          }
+        };
+
+        window.addEventListener('message', handleMessage);
+
+        const checkClosedInterval = setInterval(() => {
+          if (authWindow.closed) {
+            clearInterval(checkClosedInterval);
+            window.removeEventListener('message', handleMessage);
+            resolve({ user: auth.currentUser });
+          }
+        }, 1050);
+      });
     } catch (e) {
-      console.error("Real Supabase OAuth failed, doing sandbox log-in:");
+      console.warn("Supabase OAuth initial flow failed, falling back to custom OAuth:", e);
     }
   }
 
-  // Fallback sandbox logins so anyone can review and use the application in the browser immediately
-  const mockUser: User = {
-    uid: "naveen-jujaray-uuid-1",
-    email: "naveenjujarayjob@gmail.com",
-    displayName: "Naveen Jujaray",
-    photoURL: "https://lh3.googleusercontent.com/a/default-user=s96-c",
-    emailVerified: true
-  };
-  auth.setCurrentUser(mockUser);
-  return { user: mockUser };
+  // 2. Fall back to custom OAuth / API server flow
+  try {
+    const res = await fetch(`/api/auth/google/url?origin=${encodeURIComponent(origin)}`);
+    if (!res.ok) {
+      throw new Error("Failed to contact authorized authentication server");
+    }
+    const data = await res.json();
+    if (data.error === "credentials_missing") {
+      throw new Error("GOOGLE_CREDENTIALS_MISSING");
+    }
+    if (!data.url) {
+      throw new Error("No authorization URL returned from the server.");
+    }
+
+    // Return a promise that resolves when the popup sends the message
+    return new Promise((resolve, reject) => {
+      const authWindow = window.open(
+        data.url,
+        "google_oauth_popup",
+        "width=600,height=700"
+      );
+
+      if (!authWindow) {
+        reject(new Error("POPUP_BLOCKED"));
+        return;
+      }
+
+      // Handler for popup messages
+      const handleMessage = (event: MessageEvent) => {
+        // Validate origin
+        const messageOrigin = event.origin;
+        if (
+          !messageOrigin.endsWith('.run.app') && 
+          !messageOrigin.includes('localhost') && 
+          !messageOrigin.includes('referlyhub.vercel.app') && 
+          !messageOrigin.includes('vercel.app')
+        ) {
+          return;
+        }
+
+        if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+          const userObj = event.data.user;
+          if (userObj) {
+            auth.setCurrentUser(userObj);
+            window.removeEventListener('message', handleMessage);
+            clearInterval(checkClosedInterval);
+            resolve({ user: userObj });
+          }
+        }
+      };
+
+      window.addEventListener('message', handleMessage);
+
+      // Timeout / check if window closed so we can reject
+      const checkClosedInterval = setInterval(() => {
+        if (authWindow.closed) {
+          clearInterval(checkClosedInterval);
+          window.removeEventListener('message', handleMessage);
+          reject(new Error("Authentication window was closed before completion."));
+        }
+      }, 1000);
+    });
+  } catch (err: any) {
+    if (err.message === "GOOGLE_CREDENTIALS_MISSING") {
+      throw new Error("GOOGLE_CREDENTIALS_MISSING");
+    }
+    if (err.message === "POPUP_BLOCKED") {
+      throw new Error("Popup blocked! Please allow popups for this site so Google Sign-In can open.");
+    }
+    throw err;
+  }
 }
 
 export async function signOut(compatAuthObj: any): Promise<void> {
