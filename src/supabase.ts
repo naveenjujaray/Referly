@@ -51,6 +51,22 @@ class SupabaseAuthCompat {
     // 1. Try real Supabase source
     if (supabase) {
       try {
+        // Subscribe to Supabase auth events unconditionally
+        supabase.auth.onAuthStateChange((event, nextSession) => {
+          if (nextSession?.user) {
+            this.currentUserObj = {
+              uid: nextSession.user.id,
+              email: nextSession.user.email || "",
+              displayName: nextSession.user.user_metadata?.full_name || "Authorized Member",
+              photoURL: nextSession.user.user_metadata?.avatar_url || null,
+              emailVerified: true
+            };
+          } else {
+            this.currentUserObj = null;
+          }
+          this.notify();
+        });
+
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           this.currentUserObj = {
@@ -61,22 +77,6 @@ class SupabaseAuthCompat {
             emailVerified: true
           };
           this.notify();
-          
-          // Subscribe to Supabase auth events
-          supabase.auth.onAuthStateChange((event, nextSession) => {
-            if (nextSession?.user) {
-              this.currentUserObj = {
-                uid: nextSession.user.id,
-                email: nextSession.user.email || "",
-                displayName: nextSession.user.user_metadata?.full_name || "Authorized Member",
-                photoURL: nextSession.user.user_metadata?.avatar_url || null,
-                emailVerified: true
-              };
-            } else {
-              this.currentUserObj = null;
-            }
-            this.notify();
-          });
           return;
         }
       } catch (err) {

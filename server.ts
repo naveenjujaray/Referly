@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "url";
+import crypto from "crypto";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,10 +13,43 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// Lazy-initialize Prisma Client to prevent crashing on missing env variables
+// Lazy-initialize Prisma Client to prevent crashing on missing env variables or incorrect URLs
 let prisma: PrismaClient | null = null;
+let isDbConnectionDisabled = false;
+
+function isValidDatabaseUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  const val = url.trim();
+  if (
+    val === "" ||
+    val.includes("placeholder") ||
+    val.includes("HOST:") ||
+    val.includes("USER:") ||
+    val.includes("PASSWORD") ||
+    val.includes("<") ||
+    val.includes(">")
+  ) {
+    return false;
+  }
+  try {
+    const parsed = new URL(val);
+    if (!["postgresql:", "postgres:", "mysql:", "mongodb:", "sqlite:"].includes(parsed.protocol)) {
+      return false;
+    }
+    if (parsed.port && isNaN(Number(parsed.port))) {
+      return false;
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function getPrisma(): PrismaClient | null {
-  if (!process.env.DATABASE_URL) {
+  if (isDbConnectionDisabled) {
+    return null;
+  }
+  if (!process.env.DATABASE_URL || !isValidDatabaseUrl(process.env.DATABASE_URL)) {
     return null;
   }
   if (!prisma) {
@@ -29,10 +63,28 @@ function getPrisma(): PrismaClient | null {
       });
     } catch (e) {
       console.warn("Could not instantiate PrismaClient:", e);
+      isDbConnectionDisabled = true;
       return null;
     }
   }
   return prisma;
+}
+
+function handlePrismaError(error: any) {
+  if (!error) return;
+  const errMsg = String(error);
+  if (
+    error?.name === "PrismaClientInitializationError" ||
+    error?.name === "PrismaClientKnownRequestError" ||
+    error?.code === "P1012" ||
+    errMsg.includes("PrismaClientInitializationError") ||
+    errMsg.includes("invalid port number") ||
+    errMsg.includes("Prisma")
+  ) {
+    console.warn("Disabling Prisma/relational DB mode due to connection string/initialization error. Falling back exclusively to local sandboxed memory.");
+    isDbConnectionDisabled = true;
+    prisma = null;
+  }
 }
 
 // Memory fallbacks to keep the application fully functional in the live preview
@@ -141,6 +193,7 @@ app.get("/api/contacts", async (req, res) => {
       res.json(localContacts.map(parseDates));
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Database connection failed, falling back to local storage:", error);
     res.json(localContacts.map(parseDates));
   }
@@ -190,6 +243,7 @@ app.post("/api/contacts", async (req, res) => {
       res.status(201).json(parseDates(created));
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Postgres/Prisma error saving contact, falling back to local:", error);
     const data = req.body;
     const created = {
@@ -249,6 +303,7 @@ app.put("/api/contacts/:id", async (req, res) => {
       }
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Prisma update failed, fallback updating local array:", error);
     const id = req.params.id;
     const data = req.body;
@@ -283,6 +338,7 @@ app.delete("/api/contacts/:id", async (req, res) => {
       res.json({ success: true, message: "Local contact deleted successfully." });
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Prisma delete failed, fallback local update:", error);
     const id = req.params.id;
     localContacts = localContacts.filter(c => c.id !== id);
@@ -310,6 +366,7 @@ app.post("/api/contacts/bulk-delete", async (req, res) => {
       res.json({ success: true, message: `${ids.length} local contacts deleted.` });
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Prisma bulk delete failed, fallback local update:", error);
     const { ids } = req.body || {};
     if (ids && Array.isArray(ids)) {
@@ -332,6 +389,7 @@ app.get("/api/activity_logs", async (req, res) => {
       res.json(localActivityLogs);
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Database connection failed for activity logs, fallback local store:", error);
     res.json(localActivityLogs);
   }
@@ -369,6 +427,7 @@ app.post("/api/activity_logs", async (req, res) => {
       res.status(201).json(created);
     }
   } catch (error) {
+    handlePrismaError(error);
     console.error("Database exception for activity log logging, fallback local store:", error);
     const data = req.body;
     const created = {
