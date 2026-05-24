@@ -1,4 +1,23 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  collection,
+  query,
+  orderBy,
+  onSnapshot,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  writeBatch,
+  enableIndexedDbPersistence
+} from 'firebase/firestore';
+import {
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  User
+} from 'firebase/auth';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
@@ -28,16 +47,7 @@ import {
   X
 } from 'lucide-react';
 
-import { 
-  auth, 
-  googleProvider, 
-  handleFirestoreError, 
-  OperationType,
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged,
-  User 
-} from './supabase';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
 import { Contact, ActivityLog, AppView } from './types';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import { HighlightText } from './components/HighlightText';
@@ -46,7 +56,6 @@ import { ReferlyHeroSVG } from './components/ReferlyHeroSVG';
 import { ReferlyBrandIcon } from './components/ReferlyBrandIcon';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ContactModal } from './components/ContactModal';
-import { GoogleSetupModal } from './components/GoogleSetupModal';
 import { BulkToolbar } from './components/BulkToolbar';
 import { ActivityLogsTable } from './components/ActivityLogsTable';
 import { Navbar } from './components/Navbar';
@@ -54,6 +63,19 @@ import { TermsOfUse } from './components/TermsOfUse';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { CommunityGuidelines } from './components/CommunityGuidelines';
 import { Footer } from './components/Footer';
+
+// Attempt to enable Firestore offline persistence
+try {
+  enableIndexedDbPersistence(db).catch((err) => {
+    if (err.code === 'failed-precondition') {
+      console.warn('Firestore persistence failed: multiple tabs open.');
+    } else if (err.code === 'unimplemented-device') {
+      console.warn('Firestore persistence failed: browser has no support.');
+    }
+  });
+} catch (e) {
+  console.warn('IndexedDB persistence setup skipped due to environment constraint.');
+}
 
 export default function App() {
   return (
@@ -112,7 +134,6 @@ function MainApp() {
   const [sortField, setSortField] = useState<'name' | 'company' | 'active'>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isGoogleSetupOpen, setIsGoogleSetupOpen] = useState(false);
 
   // Auto-reset current pagination page when any filtering or sorting changes
   useEffect(() => {
@@ -211,72 +232,60 @@ function MainApp() {
     }
   }, [isDarkMode]);
 
-  // API database synchronization helpers
-  const fetchContacts = useCallback(async () => {
-    if (!user) return;
-    try {
-      const response = await fetch('/api/contacts');
-      if (response.ok) {
-        const data = await response.json();
-        // Convert ISO timestamps back to Date objects for schema matching
-        const formatted = data.map((c: any) => ({
-          ...c,
-          createdAt: c.createdAt ? new Date(c.createdAt) : null,
-          updatedAt: c.updatedAt ? new Date(c.updatedAt) : null,
-        }));
-        setContacts(formatted);
-      }
-    } catch (e) {
-      console.warn('Syncing contacts failed:', e);
-    } finally {
-      setIsDataLoading(false);
-    }
-  }, [user]);
-
-  const fetchActivityLogs = useCallback(async () => {
-    if (!user || !isAdmin) return;
-    try {
-      const response = await fetch('/api/activity_logs');
-      if (response.ok) {
-        const data = await response.json();
-        const formatted = data.map((l: any) => ({
-          ...l,
-          timestamp: l.timestamp ? new Date(l.timestamp) : null
-        }));
-        setActivityLogs(formatted);
-      }
-    } catch (e) {
-      console.warn('Syncing activity logs failed:', e);
-    }
-  }, [user, isAdmin]);
-
-  // Sync contacts on auth load and periodically every 7 seconds
+  // Real-time Firestore sync of contacts
   useEffect(() => {
     if (!user) {
       setContacts([]);
-      setIsDataLoading(false);
       return;
     }
 
     setIsDataLoading(true);
-    fetchContacts();
+    const contactsQuery = query(collection(db, 'contacts'), orderBy('createdAt', 'desc'));
 
-    const interval = setInterval(fetchContacts, 7000);
-    return () => clearInterval(interval);
-  }, [user, fetchContacts]);
+    const unsubscribe = onSnapshot(
+      contactsQuery,
+      (snapshot) => {
+        const list: Contact[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() } as Contact);
+        });
+        setContacts(list);
+        setIsDataLoading(false);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'contacts');
+        setIsDataLoading(false);
+      }
+    );
 
-  // Sync activity logs on auth/admin load and periodically every 7 seconds
+    return () => unsubscribe();
+  }, [user]);
+
+  // Real-time Firestore sync of activity logs
   useEffect(() => {
     if (!user || !isAdmin) {
       setActivityLogs([]);
       return;
     }
 
-    fetchActivityLogs();
+    const logsQuery = query(collection(db, 'activity_logs'), orderBy('timestamp', 'desc'));
 
-    const interval = setInterval(fetchActivityLogs, 7000);
-    return () => clearInterval(interval);
-  }, [user, isAdmin, fetchActivityLogs]);
+    const unsubscribe = onSnapshot(
+      logsQuery,
+      (snapshot) => {
+        const list: ActivityLog[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() } as ActivityLog);
+        });
+        setActivityLogs(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'activity_logs');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user, isAdmin]);
 
   // Debounced Search term (300ms)
   useEffect(() => {
@@ -291,11 +300,7 @@ function MainApp() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (e: any) {
-      if (e.message === 'GOOGLE_CREDENTIALS_MISSING') {
-        setIsGoogleSetupOpen(true);
-      } else {
-        showToast('error', `Authentication failed: ${e.message || 'Check connection'}`);
-      }
+      showToast('error', `Authentication failed: ${e.message || 'Check connection'}`);
     }
   };
 
@@ -318,22 +323,17 @@ function MainApp() {
   ) => {
     if (!user) return;
     try {
-      const response = await fetch('/api/activity_logs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contactName,
-          company,
-          action,
-          userId: user.email,
-          userName: user.displayName || 'Authorized Member',
-        })
+      await addDoc(collection(db, 'activity_logs'), {
+        contactName,
+        company,
+        action,
+        userId: user.email,
+        userName: user.displayName || 'Authorized Member',
+        timestamp: serverTimestamp()
       });
-      if (response.ok) {
-        fetchActivityLogs();
-      }
     } catch (e) {
-      console.warn('Logging activity failed on server REST call:', e);
+      // Slidely log, do not crash if logs fail
+      console.warn('Logging activity was blocked by Security Rules or Quota.');
     }
   };
 
@@ -344,7 +344,7 @@ function MainApp() {
     // Optimistically update React State
     const actionLabel = selectedContactForEdit ? 'updated' : 'created';
     
-    // API mutations
+    // Cloud Firestore mutations
     if (selectedContactForEdit) {
       // Admin Check (Only naveen can edit)
       if (!isAdmin) {
@@ -365,18 +365,13 @@ function MainApp() {
       );
 
       try {
-        const response = await fetch(`/api/contacts/${originalContact.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(contactPayload)
+        const contactRef = doc(db, 'contacts', originalContact.id);
+        await updateDoc(contactRef, {
+          ...contactPayload,
+          updatedAt: serverTimestamp()
         });
 
-        if (!response.ok) {
-          throw new Error('API server returned error status');
-        }
-
         await createActivityLog(contactPayload.name, contactPayload.company, 'updated');
-        fetchContacts();
         showToast('success', `Contact '${contactPayload.name}' saved successfully`);
       } catch (error) {
         // Revert Optimistic
@@ -400,22 +395,15 @@ function MainApp() {
       setContacts((prev) => [optimisticContact, ...prev]);
 
       try {
-        const response = await fetch('/api/contacts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...contactPayload,
-            ownerId: user.email,
-            createdBy: user.displayName || 'Active Member',
-          })
+        const docRef = await addDoc(collection(db, 'contacts'), {
+          ...contactPayload,
+          ownerId: user.email,
+          createdBy: user.displayName || 'Active Member',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
         });
 
-        if (!response.ok) {
-          throw new Error('API server returned error status');
-        }
-
         await createActivityLog(contactPayload.name, contactPayload.company, 'created');
-        fetchContacts();
         showToast('success', `Contact '${contactPayload.name}' created successfully`);
       } catch (error) {
         setContacts(originalList);
@@ -447,24 +435,17 @@ function MainApp() {
     );
 
     try {
-      const response = await fetch(`/api/contacts/${contact.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          active: newActiveState
-        })
+      const contactRef = doc(db, 'contacts', contact.id);
+      await updateDoc(contactRef, {
+        active: newActiveState,
+        updatedAt: serverTimestamp()
       });
-
-      if (!response.ok) {
-        throw new Error('API server returned error status');
-      }
 
       await createActivityLog(
         contact.name,
         contact.company,
         'updated'
       );
-      fetchContacts();
       showToast('success', `Status updated to ${newActiveState ? 'Active' : 'Inactive'}`);
     } catch (error) {
       // Revert Optimistic
@@ -506,21 +487,13 @@ function MainApp() {
       );
 
       try {
-        const response = await fetch(`/api/contacts/${contact.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            thumbsUpCount: newThumbsUp,
-            thumbsDownCount: newThumbsDown,
-            votedUsers: newVotedUsers
-          })
+        const contactRef = doc(db, 'contacts', contact.id);
+        await updateDoc(contactRef, {
+          thumbsUpCount: newThumbsUp,
+          thumbsDownCount: newThumbsDown,
+          votedUsers: newVotedUsers,
+          updatedAt: serverTimestamp()
         });
-
-        if (!response.ok) {
-          throw new Error('API server returned error status');
-        }
-
-        fetchContacts();
         showToast('success', 'Feedback removed.');
       } catch (error) {
         setContacts(originalList);
@@ -557,19 +530,13 @@ function MainApp() {
     );
 
     try {
-      const response = await fetch(`/api/contacts/${contact.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          thumbsUpCount: newThumbsUp,
-          thumbsDownCount: newThumbsDown,
-          votedUsers: newVotedUsers
-        })
+      const contactRef = doc(db, 'contacts', contact.id);
+      await updateDoc(contactRef, {
+        thumbsUpCount: newThumbsUp,
+        thumbsDownCount: newThumbsDown,
+        votedUsers: newVotedUsers,
+        updatedAt: serverTimestamp()
       });
-
-      if (!response.ok) {
-        throw new Error('API server returned error status');
-      }
 
       // Log feedback
       await createActivityLog(
@@ -578,7 +545,6 @@ function MainApp() {
         type === 'up' ? 'thumbs_up' : 'thumbs_down'
       );
 
-      fetchContacts();
       showToast('success', 'Feedback recorded. Thank you for your review!');
     } catch (error) {
       setContacts(originalList);
@@ -613,16 +579,10 @@ function MainApp() {
     });
 
     try {
-      const response = await fetch(`/api/contacts/${targetId}`, {
-        method: 'DELETE'
-      });
-
-      if (!response.ok) {
-        throw new Error('API server returned error status');
-      }
+      const docRef = doc(db, 'contacts', targetId);
+      await deleteDoc(docRef);
 
       await createActivityLog(contactToDelete.name, contactToDelete.company, 'deleted');
-      fetchContacts();
       showToast('success', `'${contactToDelete.name}' deleted successfully.`);
     } catch (error) {
       setContacts(originalList);
@@ -649,22 +609,17 @@ function MainApp() {
     setSelectedContactIds(new Set());
 
     try {
-      const response = await fetch('/api/contacts/bulk-delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: idsToDelete })
+      const batch = writeBatch(db);
+      idsToDelete.forEach((cId: string) => {
+        batch.delete(doc(db, 'contacts', cId));
       });
-
-      if (!response.ok) {
-        throw new Error('API server returned error status');
-      }
+      await batch.commit();
 
       await createActivityLog(
         `${idsToDelete.length} Contacts`,
         'Multiple',
         'bulk_deleted'
       );
-      fetchContacts();
       showToast('success', `${idsToDelete.length} contacts deleted successfully`);
     } catch (e) {
       setContacts(originalList);
@@ -1041,21 +996,8 @@ function MainApp() {
                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.28 2.68 1.38 6.44l4.05 3.14c.93-2.78 3.51-4.83 6.57-4.83z"
                   />
                 </svg>
-                <span>Continue with Google</span>
+                <span>Continue with Google account</span>
               </button>
-
-              <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/80 text-center space-y-3">
-                <p className="text-xs text-slate-405 dark:text-slate-500 leading-relaxed font-sans">
-                  Referly protects user credentials via secure, dedicated OAuth handshakes directly with Google servers.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setIsGoogleSetupOpen(true)}
-                  className="inline-flex items-center gap-1 text-[11px] font-mono tracking-wide text-blue-600 hover:text-blue-750 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition-all hover:underline cursor-pointer"
-                >
-                  🔑 Google OAuth Integration Guide
-                </button>
-              </div>
             </motion.div>
           </div>
         </main>
@@ -2047,12 +1989,6 @@ function MainApp() {
         onClose={() => setIsContactModalOpen(false)}
         onSave={handleSaveContact}
         contact={selectedContactForEdit}
-      />
-
-      {/* Google Sign-In Setup & Diagnostic Guide Modal */}
-      <GoogleSetupModal
-        isOpen={isGoogleSetupOpen}
-        onClose={() => setIsGoogleSetupOpen(false)}
       />
 
       {/* Delete Item Warn Modal Dialog */}

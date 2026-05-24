@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helper functions
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'naveenjujarayjob@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Contact entity validation (general schema)
+    function isValidContactFields(data) {
+      return data.company is string && data.company.size() > 0 && data.company.size() <= 100
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 150
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 150
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 100
+        && (!data.keys().hasAll(['phone']) || (data.phone is string && data.phone.size() <= 20))
+        && (!data.keys().hasAll(['linkedin']) || (data.linkedin is string && data.linkedin.size() <= 250))
+        && (!data.keys().hasAll(['linkedinVerified']) || data.linkedinVerified is bool)
+        && (!data.keys().hasAll(['thumbsUpCount']) || data.thumbsUpCount is int)
+        && (!data.keys().hasAll(['thumbsDownCount']) || data.thumbsDownCount is int)
+        && (!data.keys().hasAll(['votedUsers']) || data.votedUsers is map);
+    }
+ 
+    // Match contacts collection
+    match /contacts/{contactId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn()
+        && isValidContactFields(request.resource.data)
+        && request.resource.data.ownerId == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+        
+      allow update: if isSignedIn()
+        && isValidContactFields(request.resource.data)
+        && (
+          isAdmin() || (
+            request.resource.data.company == resource.data.company
+            && request.resource.data.name == resource.data.name
+            && request.resource.data.fullName == resource.data.fullName
+            && request.resource.data.email == resource.data.email
+            && request.resource.data.active == resource.data.active
+            && request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.get('phone', null) == resource.data.get('phone', null)
+            && request.resource.data.get('linkedin', null) == resource.data.get('linkedin', null)
+            && request.resource.data.get('linkedinVerified', false) == resource.data.get('linkedinVerified', false)
+          )
+        )
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdAt == resource.data.createdAt;
+        
+      allow delete: if isAdmin();
+    }
+
+    // Match activity logs collection (immutable logs)
+    match /activity_logs/{logId} {
+      allow read: if isAdmin();
+      
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.token.email
+        && request.resource.data.userName is string
+        && request.resource.data.action is string
+        && request.resource.data.timestamp == request.time;
+        
+      allow update, delete: if false;
+    }
+  }
+}

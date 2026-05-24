@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, Copy, CheckSquare } from 'lucide-react';
 import { Contact } from '../types';
 import { useToast } from './ToastContainer';
+import { db } from '../firebase';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -210,21 +212,16 @@ export const ContactModal: React.FC<ContactModalProps> = ({
       
       if (contact && contact.id) {
         try {
-          const response = await fetch(`/api/contacts/${contact.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              linkedin: linkedin.trim(),
-              linkedinVerified: true
-            })
+          const contactRef = doc(db, 'contacts', contact.id);
+          await updateDoc(contactRef, {
+            linkedin: linkedin.trim(),
+            linkedinVerified: true,
+            updatedAt: serverTimestamp()
           });
-          if (!response.ok) {
-            throw new Error('API server returned error status');
-          }
           showToast('success', 'LinkedIn profile URL verified and updated in database successfully!');
         } catch (error: any) {
           showToast('error', 'Verification successful locally, but failed to sync to database.');
-          console.error('Failed to sync linkedinVerified to database', error);
+          console.error('Failed to sync linkedinVerified to Firestore', error);
         }
       } else {
         showToast('success', 'LinkedIn profile URL verified successfully!');

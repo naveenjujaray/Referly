@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "Contact": {
+      "title": "Contact",
+      "description": "A job hunting contact profile with company, name, email, phone, and active status details.",
+      "type": "object",
+      "properties": {
+        "company": {
+          "type": "string",
+          "description": "The company name."
+        },
+        "name": {
+          "type": "string",
+          "description": "Short name / callname of the contact."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full legal or formal name of the contact."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional Indian phone number with +91 country code."
+        },
+        "linkedin": {
+          "type": "string",
+          "description": "Optional LinkedIn URL."
+        },
+        "linkedinVerified": {
+          "type": "boolean",
+          "description": "Whether the LinkedIn profile has been verified via the profile regex check."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the contact is active (seeking active conversation)."
+        },
+        "thumbsUpCount": {
+          "type": "integer",
+          "description": "Number of public thumbs up received."
+        },
+        "thumbsDownCount": {
+          "type": "integer",
+          "description": "Number of public thumbs down received."
+        },
+        "votedUsers": {
+          "type": "object",
+          "description": "A map of user emails to their voted value ('up' or 'down') to prevent duplicates."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The Google email address of the user who created this contact."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The name or display details of the user who created this contact."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating when the contact was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating when the contact was last modified."
+        }
+      },
+      "required": [
+        "company",
+        "name",
+        "fullName",
+        "email",
+        "active",
+        "ownerId",
+        "createdBy"
+      ]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Auditable log of actions taken by users (such as adding, editing, or deleting a contact).",
+      "type": "object",
+      "properties": {
+        "contactId": {
+          "type": "string",
+          "description": "ID of the associated contact."
+        },
+        "contactName": {
+          "type": "string",
+          "description": "Name of the associated contact."
+        },
+        "company": {
+          "type": "string",
+          "description": "Company name of the contact."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["created", "updated", "deleted", "bulk_deleted", "thumbs_up", "thumbs_down"],
+          "description": "Type of operation."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Email address of the operator."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Name of the operator."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp in UTC."
+        }
+      },
+      "required": [
+        "contactName",
+        "company",
+        "action",
+        "userId",
+        "userName"
+      ]
+    }
+  },
+  "firestore": {
+    "contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "Collection of all job hunting contacts."
+    },
+    "activity_logs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Audit logs of contact management activities, accessible only to the admin."
+    }
+  }
+}
