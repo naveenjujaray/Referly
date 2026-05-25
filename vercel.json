@@ -1,5 +1,11 @@
 {
   "version": 2,
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/**/*": {
+      "includeFiles": "dist/server.cjs"
+    }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.ts" }
   ]

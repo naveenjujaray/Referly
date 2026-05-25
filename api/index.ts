@@ -1,7 +1,6 @@
-import { getApp } from "../server";
-
 export default async (req: any, res: any) => {
   try {
+    const { getApp } = await import("../dist/server.cjs");
     const app = await getApp();
     return app(req, res);
   } catch (error: any) {
