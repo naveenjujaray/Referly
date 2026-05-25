@@ -59,6 +59,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { ContactModal } from './components/ContactModal';
 import { BulkToolbar } from './components/BulkToolbar';
 import { ActivityLogsTable } from './components/ActivityLogsTable';
+import { Profile } from './components/Profile';
 import { Navbar } from './components/Navbar';
 import { TermsOfUse } from './components/TermsOfUse';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
@@ -1000,6 +1001,18 @@ function MainApp() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <AnimatePresence mode="wait">
           
+          {currentView === 'profile' && (
+            <motion.div
+              key="profile-view"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Profile user={user} isAdmin={isAdmin} onSignOut={handleSignOut} />
+            </motion.div>
+          )}
+
           {/* View Tab 1: DASHBOARD (CRM stats, quick list, and search workspace) */}
           {currentView === 'dashboard' && (
             <motion.div
@@ -1754,10 +1767,10 @@ function MainApp() {
             >
               <div className="p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm">
                 <h2 className="text-2xl font-bold text-slate-909 dark:text-white font-sans tracking-tight">
-                  CRM Admin Portal
+                  Admin Portal
                 </h2>
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Exclusively owned security controls for naveenjujarayjob@gmail.com
+                  Exclusively owned security controls for Referly
                 </p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
