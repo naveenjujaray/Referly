@@ -7,9 +7,8 @@ import userRoutes from "./src/routes/user";
 import contactsRoutes from "./src/routes/contacts";
 import activityLogsRoutes from "./src/routes/activity_logs";
 
-async function startServer() {
+export async function createExpressApp() {
   const app = express();
-  const PORT = 3000;
 
   app.use(cors());
   app.use(express.json());
@@ -24,14 +23,15 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
-  // Vite middleware for development
+  // Serve static files ONLY if not on Vercel
+  // Vercel handles static routing automatically
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
-  } else {
+  } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
@@ -39,9 +39,25 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  return app;
 }
 
-startServer();
+// Global variable to cache the app instance
+let cachedApp: any = null;
+
+export async function getApp() {
+  if (!cachedApp) {
+    cachedApp = await createExpressApp();
+  }
+  return cachedApp;
+}
+
+const PORT = 3000;
+// Start standalone server if not on Vercel
+if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
+  getApp().then(app => {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  });
+}
