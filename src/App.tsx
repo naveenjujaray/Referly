@@ -20,6 +20,15 @@ import {
 } from './lib/auth';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts';
+import {
   Plus,
   Search,
   Filter,
@@ -65,6 +74,7 @@ import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { CommunityGuidelines } from './components/CommunityGuidelines';
 import { Footer } from './components/Footer';
 import { AuthForm } from './components/AuthForm';
+import { Profile } from './components/Profile';
 
 // Attempt to enable Firestore offline persistence
 try {
@@ -148,6 +158,22 @@ function MainApp() {
   // Interactive popup variables
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [selectedContactForEdit, setSelectedContactForEdit] = useState<Contact | null>(null);
+  
+  // Search input ref
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        if (currentView === 'dashboard') {
+          e.preventDefault();
+          searchInputRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentView]);
 
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
@@ -1052,14 +1078,20 @@ function MainApp() {
                       className="relative w-full"
                     >
                       <input
+                        ref={searchInputRef}
                         type="text"
                         placeholder="Search by name, email, or company name..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-950 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-800 focus:border-[#2563eb] dark:focus:border-[#2563eb] focus:ring-4 focus:ring-blue-500/[0.08] dark:text-slate-100 transition-all font-sans"
+                        className="w-full h-11 pl-11 pr-14 bg-slate-50 dark:bg-slate-950 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-800 focus:border-[#2563eb] dark:focus:border-[#2563eb] focus:ring-4 focus:ring-blue-500/[0.08] dark:text-slate-100 transition-all font-sans"
                         id="search-input-field"
                       />
                       <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-450 dark:text-slate-500" />
+                      <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+                        <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-[4px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] font-bold text-slate-400 font-mono tracking-wider shadow-sm">
+                          ⌘K
+                        </span>
+                      </div>
                     </motion.div>
                   </div>
 
@@ -1409,198 +1441,205 @@ function MainApp() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-sans text-sm">
-                          {paginatedContacts.map((contact) => (
-                            <tr
-                              key={contact.id}
-                              className={`group transition-all hover:bg-slate-50/75 dark:hover:bg-slate-850/30 ${
-                                selectedContactIds.has(contact.id) ? 'bg-blue-50/45 dark:bg-slate-800/25' : ''
-                              } ${
-                                flashingRowId === contact.id ? 'bg-emerald-50 dark:bg-emerald-950/20 opacity-80 duration-400' : ''
-                              }`}
-                              id={`table-row-${contact.id}`}
-                            >
-                              <td className="py-4 px-4">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedContactIds.has(contact.id)}
-                                  onChange={() => handleToggleRowSelection(contact.id)}
-                                  className="w-4 h-4 rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb] cursor-pointer"
-                                  id={`row-select-checkbox-${contact.id}`}
-                                />
-                              </td>
-                              <td className="py-4 px-4 font-bold text-slate-805 dark:text-slate-100">
-                                <div className="flex flex-col gap-1.5 justify-start items-start">
-                                  {contact.company && (
-                                    <div className="flex flex-wrap">
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setFilterCompany(filterCompany === contact.company ? 'all' : contact.company);
-                                        }}
-                                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border transition-all cursor-pointer shadow-xs ${
-                                          filterCompany === contact.company
-                                            ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700'
-                                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-[#2563eb] dark:hover:text-[#2563eb] hover:border-blue-200 dark:hover:border-blue-700/60'
-                                        }`}
-                                        title={`Filter to show colleagues from ${contact.company}`}
-                                      >
-                                        <span className="text-[9px]">🏢</span>
-                                        <HighlightText text={contact.company} highlight={debouncedSearchQuery} />
-                                      </button>
-                                    </div>
-                                  )}
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <HighlightText text={contact.name} highlight={debouncedSearchQuery} />
-                                    {contact.linkedinVerified ? (
-                                      <span 
-                                        className="inline-flex items-center justify-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-emerald-300 dark:border-emerald-500/30 shadow-xs uppercase tracking-wide select-none"
-                                        title="Verified Recruiter/Connection"
-                                      >
-                                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600 fill-current dark:text-emerald-400 animate-pulse" />
-                                        <span className="text-[10px] tracking-tight">Verified</span>
-                                      </span>
-                                    ) : isValidLinkedIn(contact.linkedin) ? (
-                                      <span 
-                                        className="inline-flex items-center justify-center text-[11px] text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-sans font-semibold gap-0.5 opacity-80 select-none"
-                                        title="LinkedIn Profile Detected"
-                                      >
-                                        <CheckCircle className="w-2.5 h-2.5 text-emerald-600 fill-current dark:text-emerald-400" />
-                                        <span className="text-[9px] tracking-tight uppercase">Link Set</span>
-                                      </span>
-                                    ) : null}
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="py-4 px-4 text-slate-600 dark:text-slate-300">
-                                {contact.fullName}
-                              </td>
-                              <td className="py-4 px-4 font-semibold text-slate-700 dark:text-slate-205">
-                                <HighlightText text={contact.company} highlight={debouncedSearchQuery} />
-                              </td>
-                              
-                              {/* Status Toggle Switch */}
-                              <td className="py-4 px-4 text-center">
-                                <div className="flex items-center justify-center gap-2.5">
-                                  {/* Minimal toggle switch for active recruiter */}
-                                  <button
-                                    onClick={() => handleToggleActive(contact)}
-                                    className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500/25 ${
-                                      contact.active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                                    }`}
-                                    id={`table-row-active-toggle-${contact.id}`}
-                                    title={`Toggle active recruiter status for ${contact.name}`}
-                                  >
-                                    <span
-                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-200 ${
-                                        contact.active ? 'translate-x-[22px]' : 'translate-x-[3px]'
-                                      }`}
-                                    />
-                                  </button>
-                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-all ${
-                                    contact.active
-                                      ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-250/30'
-                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-205/30'
-                                  }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${contact.active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-                                    {contact.active ? 'Active' : 'Inactive'}
-                                  </span>
-                                </div>
-                              </td>
-
-                              {/* Community Feedback rating buttons */}
-                              <td className="py-4 px-4 text-center">
-                                <div className="flex items-center justify-center gap-3">
-                                  <button
-                                    onClick={() => handleFeedback(contact, 'up')}
-                                    className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                                      contact.votedUsers?.[user?.email || ''] === 'up'
-                                        ? 'bg-emerald-50 text-emerald-600 border-emerald-250 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-900/50'
-                                        : 'text-slate-400 hover:text-emerald-500 border-transparent hover:border-slate-205 dark:hover:border-slate-850'
-                                    }`}
-                                    title="Active / Responsive contact (thumbs up)"
-                                  >
-                                    <ThumbsUp className="w-3.5 h-3.5" />
-                                  </button>
-                                  <span className="font-mono text-xs text-slate-500 font-bold min-w-8">
-                                    +{contact.thumbsUpCount || 0} / -{contact.thumbsDownCount || 0}
-                                  </span>
-                                  <button
-                                    onClick={() => handleFeedback(contact, 'down')}
-                                    className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                                      contact.votedUsers?.[user?.email || ''] === 'down'
-                                        ? 'bg-red-50 text-red-600 border-red-250 dark:bg-red-500/10 dark:text-red-400 dark:border-red-900/50'
-                                        : 'text-slate-400 hover:text-red-500 border-transparent hover:border-slate-205 dark:hover:border-slate-850'
-                                    }`}
-                                    title="Inactive / Unresponsive contact (thumbs down)"
-                                  >
-                                    <ThumbsDown className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </td>
-
-                              {/* Copyable Email item with micro-interaction */}
-                              <td className="py-4 px-4">
-                                <div className="flex items-center gap-1 text-slate-605 dark:text-slate-350 select-all font-mono text-xs">
-                                  <span className="truncate max-w-[140px]">{contact.email}</span>
-                                  <button
-                                    onClick={() => handleCopyText(contact.email, 'Email address')}
-                                    className="p-1 text-slate-400 hover:text-[#2563eb] rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                    title="Copy email Address"
-                                  >
-                                    {lastCopiedEmail === contact.email ? (
-                                      <span className="text-[10px] text-emerald-500 font-bold">✓</span>
-                                    ) : (
-                                      <Copy className="w-3.5 h-3.5" />
+                          <AnimatePresence>
+                            {paginatedContacts.map((contact) => (
+                              <motion.tr
+                                layout
+                                initial={{ opacity: 0, y: -20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, x: -20 }}
+                                transition={{ duration: 0.2 }}
+                                key={contact.id}
+                                className={`group transition-all hover:bg-slate-50/75 dark:hover:bg-slate-850/30 ${
+                                  selectedContactIds.has(contact.id) ? 'bg-blue-50/45 dark:bg-slate-800/25' : ''
+                                } ${
+                                  flashingRowId === contact.id ? 'bg-emerald-50 dark:bg-emerald-950/20 opacity-80 duration-400' : ''
+                                }`}
+                                id={`table-row-${contact.id}`}
+                              >
+                                <td className="py-4 px-4">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedContactIds.has(contact.id)}
+                                    onChange={() => handleToggleRowSelection(contact.id)}
+                                    className="w-4 h-4 rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb] cursor-pointer"
+                                    id={`row-select-checkbox-${contact.id}`}
+                                  />
+                                </td>
+                                <td className="py-4 px-4 font-bold text-slate-805 dark:text-slate-100">
+                                  <div className="flex flex-col gap-1.5 justify-start items-start">
+                                    {contact.company && (
+                                      <div className="flex flex-wrap">
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setFilterCompany(filterCompany === contact.company ? 'all' : contact.company);
+                                          }}
+                                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border transition-all cursor-pointer shadow-xs ${
+                                            filterCompany === contact.company
+                                              ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700'
+                                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-[#2563eb] dark:hover:text-[#2563eb] hover:border-blue-200 dark:hover:border-blue-700/60'
+                                          }`}
+                                          title={`Filter to show colleagues from ${contact.company}`}
+                                        >
+                                          <span className="text-[9px]">🏢</span>
+                                          <HighlightText text={contact.company} highlight={debouncedSearchQuery} />
+                                        </button>
+                                      </div>
                                     )}
-                                  </button>
-                                </div>
-                              </td>
-
-                              <td className="py-4 px-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-slate-400">
-                                {contact.phone || '—'}
-                              </td>
-
-                              {/* Link display pattern */}
-                              <td className="py-4 px-4">
-                                {contact.linkedin ? (
-                                  <a
-                                    href={contact.linkedin}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-[#0a66c2] font-semibold flex items-center gap-0.5 hover:underline text-xs cursor-pointer"
-                                  >
-                                    Click here <ExternalLink className="w-3 h-3 text-[#0a66c2]" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-350 dark:text-slate-600 font-serif">—</span>
-                                )}
-                              </td>
-
-                              {/* Hover visible Actions: Edit and Delete buttons */}
-                              {isAdmin && (
-                                <td className="py-4 px-4 text-right">
-                                  <div className="flex items-center justify-end gap-1 select-none">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <HighlightText text={contact.name} highlight={debouncedSearchQuery} />
+                                      {contact.linkedinVerified ? (
+                                        <span 
+                                          className="inline-flex items-center justify-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-emerald-300 dark:border-emerald-500/30 shadow-xs uppercase tracking-wide select-none"
+                                          title="Verified Recruiter/Connection"
+                                        >
+                                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600 fill-current dark:text-emerald-400 animate-pulse" />
+                                          <span className="text-[10px] tracking-tight">Verified</span>
+                                        </span>
+                                      ) : isValidLinkedIn(contact.linkedin) ? (
+                                        <span 
+                                          className="inline-flex items-center justify-center text-[11px] text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-sans font-semibold gap-0.5 opacity-80 select-none"
+                                          title="LinkedIn Profile Detected"
+                                        >
+                                          <CheckCircle className="w-2.5 h-2.5 text-emerald-600 fill-current dark:text-emerald-400" />
+                                          <span className="text-[9px] tracking-tight uppercase">Link Set</span>
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-4 px-4 text-slate-600 dark:text-slate-300">
+                                  {contact.fullName}
+                                </td>
+                                <td className="py-4 px-4 font-semibold text-slate-700 dark:text-slate-205">
+                                  <HighlightText text={contact.company} highlight={debouncedSearchQuery} />
+                                </td>
+                                
+                                {/* Status Toggle Switch */}
+                                <td className="py-4 px-4 text-center">
+                                  <div className="flex items-center justify-center gap-2.5">
+                                    {/* Minimal toggle switch for active recruiter */}
                                     <button
-                                      onClick={() => handleOpenEdit(contact)}
-                                      className="p-2 text-slate-400 hover:text-[#2563eb] hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                                      title="Edit member information"
-                                      id={`table-row-edit-${contact.id}`}
+                                      onClick={() => handleToggleActive(contact)}
+                                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500/25 ${
+                                        contact.active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                                      }`}
+                                      id={`table-row-active-toggle-${contact.id}`}
+                                      title={`Toggle active recruiter status for ${contact.name}`}
                                     >
-                                      <Edit2 className="w-4 h-4" />
+                                      <span
+                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-200 ${
+                                          contact.active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                                        }`}
+                                      />
                                     </button>
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-all ${
+                                      contact.active
+                                        ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-250/30'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-205/30'
+                                    }`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${contact.active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                                      {contact.active ? 'Active' : 'Inactive'}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                {/* Community Feedback rating buttons */}
+                                <td className="py-4 px-4 text-center">
+                                  <div className="flex items-center justify-center gap-3">
                                     <button
-                                      onClick={() => handleOpenDeleteConfirm(contact)}
-                                      className="p-2 text-slate-400 hover:text-red-650 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
-                                      title="DeletePermanently"
-                                      id={`table-row-delete-${contact.id}`}
+                                      onClick={() => handleFeedback(contact, 'up')}
+                                      className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                        contact.votedUsers?.[user?.email || ''] === 'up'
+                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-250 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-900/50'
+                                          : 'text-slate-400 hover:text-emerald-500 border-transparent hover:border-slate-205 dark:hover:border-slate-850'
+                                      }`}
+                                      title="Active / Responsive contact (thumbs up)"
                                     >
-                                      <Trash2 className="w-4 h-4" />
+                                      <ThumbsUp className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="font-mono text-xs text-slate-500 font-bold min-w-8">
+                                      +{contact.thumbsUpCount || 0} / -{contact.thumbsDownCount || 0}
+                                    </span>
+                                    <button
+                                      onClick={() => handleFeedback(contact, 'down')}
+                                      className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                        contact.votedUsers?.[user?.email || ''] === 'down'
+                                          ? 'bg-red-50 text-red-600 border-red-250 dark:bg-red-500/10 dark:text-red-400 dark:border-red-900/50'
+                                          : 'text-slate-400 hover:text-red-500 border-transparent hover:border-slate-205 dark:hover:border-slate-850'
+                                      }`}
+                                      title="Inactive / Unresponsive contact (thumbs down)"
+                                    >
+                                      <ThumbsDown className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
                                 </td>
-                              )}
-                            </tr>
-                          ))}
+
+                                {/* Copyable Email item with micro-interaction */}
+                                <td className="py-4 px-4">
+                                  <div className="flex items-center gap-1 text-slate-605 dark:text-slate-350 select-all font-mono text-xs">
+                                    <span className="truncate max-w-[140px]">{contact.email}</span>
+                                    <button
+                                      onClick={() => handleCopyText(contact.email, 'Email address')}
+                                      className="p-1 text-slate-400 hover:text-[#2563eb] rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                      title="Copy email Address"
+                                    >
+                                      {lastCopiedEmail === contact.email ? (
+                                        <span className="text-[10px] text-emerald-500 font-bold">✓</span>
+                                      ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </td>
+
+                                <td className="py-4 px-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-slate-400">
+                                  {contact.phone || '—'}
+                                </td>
+
+                                {/* Link display pattern */}
+                                <td className="py-4 px-4">
+                                  {contact.linkedin ? (
+                                    <a
+                                      href={contact.linkedin}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[#0a66c2] font-semibold flex items-center gap-0.5 hover:underline text-xs cursor-pointer"
+                                    >
+                                      Click here <ExternalLink className="w-3 h-3 text-[#0a66c2]" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-slate-350 dark:text-slate-600 font-serif">—</span>
+                                  )}
+                                </td>
+
+                                {/* Hover visible Actions: Edit and Delete buttons */}
+                                {isAdmin && (
+                                  <td className="py-4 px-4 text-right">
+                                    <div className="flex items-center justify-end gap-1 select-none">
+                                      <button
+                                        onClick={() => handleOpenEdit(contact)}
+                                        className="p-2 text-slate-400 hover:text-[#2563eb] hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                                        title="Edit member information"
+                                        id={`table-row-edit-${contact.id}`}
+                                      >
+                                        <Edit2 className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => handleOpenDeleteConfirm(contact)}
+                                        className="p-2 text-slate-400 hover:text-red-650 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
+                                        title="DeletePermanently"
+                                        id={`table-row-delete-${contact.id}`}
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                )}
+                              </motion.tr>
+                            ))}
+                          </AnimatePresence>
                         </tbody>
                       </table>
                     </div>
@@ -1742,6 +1781,19 @@ function MainApp() {
             </motion.div>
           )}
 
+          {/* View Tab: Profile */}
+          {currentView === 'profile' && (
+            <motion.div
+              key="profile-view"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Profile user={user} onSignOut={handleSignOut} />
+            </motion.div>
+          )}
+
           {/* View Tab 4: ADMIN PORTAL SUMMARY (Stats logs) */}
           {currentView === 'admin' && isAdmin && (
             <motion.div
@@ -1754,12 +1806,40 @@ function MainApp() {
             >
               <div className="p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm">
                 <h2 className="text-2xl font-bold text-slate-909 dark:text-white font-sans tracking-tight">
-                  CRM Admin Portal
+                  Admin Portal
                 </h2>
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Exclusively owned security controls for naveenjujarayjob@gmail.com
+                  Exclusively owned security controls for Referly
                 </p>
                 
+                <div className="mt-8 mb-6 h-64 border border-slate-100 dark:border-slate-800 p-4 rounded-xl">
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-4 font-mono">Contact Creation Activity (Last 7 Days)</h3>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={(() => {
+                        const days = [...Array(7)].map((_, i) => {
+                          const d = new Date();
+                          d.setDate(d.getDate() - i);
+                          return d.toISOString().split('T')[0];
+                        }).reverse();
+                        return days.map(day => ({
+                          date: day,
+                          count: contacts.filter(c => new Date(c.createdAt || Date.now()).toISOString().split('T')[0] === day).length
+                        }));
+                      })()}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                      <XAxis dataKey="date" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                      <YAxis tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        cursor={{fill: 'rgba(0,0,0,0.04)'}}
+                      />
+                      <Bar dataKey="count" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                   {/* Stat Card 1 */}
                   <div className="p-5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">

@@ -18,6 +18,17 @@ router.get("/", authenticateToken, async (req: AuthRequest, res) => {
 router.post("/", authenticateToken, async (req: AuthRequest, res) => {
   try {
     const data = req.body;
+    
+    // Server-side validation
+    if (!data.company || typeof data.company !== 'string' || data.company.trim() === '') {
+      return res.status(400).json({ error: "Company is a required field" });
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!data.email || !emailRegex.test(data.email)) {
+      return res.status(400).json({ error: "A valid email address is required" });
+    }
+
     const contact = await prisma.contact.create({
       data: {
         company: data.company,
