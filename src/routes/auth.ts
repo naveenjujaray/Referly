@@ -28,8 +28,9 @@ router.post("/signup", async (req, res) => {
       return res.status(400).json({ error: "Invalid email format" });
     }
 
+    const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
     // Check if database is configured on Vercel
-    if (process.env.VERCEL && (!process.env.DATABASE_URL || (!process.env.DATABASE_URL.includes("libsql") && !process.env.DATABASE_URL.includes("http")))) {
+    if (process.env.VERCEL && (!dbUrl || (!dbUrl.includes("libsql") && !dbUrl.includes("http")))) {
       return res.status(500).json({ error: "Database not configured. Please set a valid Turso DATABASE_URL in your Vercel environment variables." });
     }
 
@@ -69,9 +70,13 @@ router.post("/signup", async (req, res) => {
         referralCode: user.referralCode,
       },
     });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Failed to create user" });
+  } catch (error: any) {
+    console.error("AUTH ERROR /signup:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error?.message || String(error),
+      stack: process.env.NODE_ENV === "development" ? error?.stack : undefined,
+    });
   }
 });
 
@@ -84,8 +89,9 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
+    const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
     // Check if database is configured on Vercel
-    if (process.env.VERCEL && (!process.env.DATABASE_URL || (!process.env.DATABASE_URL.includes("libsql") && !process.env.DATABASE_URL.includes("http")))) {
+    if (process.env.VERCEL && (!dbUrl || (!dbUrl.includes("libsql") && !dbUrl.includes("http")))) {
       return res.status(500).json({ error: "Database not configured. Please set a valid Turso DATABASE_URL in your Vercel environment variables." });
     }
 
@@ -122,9 +128,13 @@ router.post("/login", async (req, res) => {
         referralCode: user.referralCode,
       },
     });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Failed to login" });
+  } catch (error: any) {
+    console.error("AUTH ERROR /login:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error?.message || String(error),
+      stack: process.env.NODE_ENV === "development" ? error?.stack : undefined,
+    });
   }
 });
 
@@ -152,9 +162,13 @@ router.get("/me", authenticateToken, async (req: AuthRequest, res) => {
     }
 
     res.json({ user });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Failed to fetch user" });
+  } catch (error: any) {
+    console.error("AUTH ERROR /me:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error?.message || String(error),
+      stack: process.env.NODE_ENV === "development" ? error?.stack : undefined,
+    });
   }
 });
 

@@ -59,7 +59,14 @@ export function AuthForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-      const data = await res.json();
+      
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (err) {
+        throw new Error(text || "Server Error (Invalid JSON response)");
+      }
       
       if (!res.ok) {
         if (data.error === "No account found with this email") {
