@@ -188,52 +188,35 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   const handleLinkedinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setLinkedin(val);
-    setLinkedinVerified(false); // Reset validation when user modifies the input
-    if (touched['linkedin']) runValidation('linkedin', val);
-  };
-
-  const handleVerifyLinkedin = async () => {
-    if (!linkedin.trim()) {
-      showToast('error', 'Please enter a LinkedIn URL to verify.');
-      return;
-    }
     
-    // Regular expression to check for typical LinkedIn profile, company, school, or pub urls
     const linkedinRegex = /^https?:\/\/(www\.)?([a-z]{2,3}\.)?linkedin\.com\/(in|pub|company|school)\/[a-zA-Z0-9-_\.%]+\/?(?:\?.*)?$/i;
     
-    if (linkedinRegex.test(linkedin.trim())) {
+    if (val.trim() === '') {
+      setLinkedinVerified(false);
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.linkedin;
+        return copy;
+      });
+    } else if (linkedinRegex.test(val.trim())) {
       setLinkedinVerified(true);
       setErrors((prev) => {
         const copy = { ...prev };
         delete copy.linkedin;
         return copy;
       });
-      
-      if (contact && contact.id) {
-        try {
-          const contactRef = doc(db, 'contacts', contact.id);
-          await updateDoc(contactRef, {
-            linkedin: linkedin.trim(),
-            linkedinVerified: true,
-            updatedAt: serverTimestamp()
-          });
-          showToast('success', 'LinkedIn profile URL verified and updated in database successfully!');
-        } catch (error: any) {
-          showToast('error', 'Verification successful locally, but failed to sync to database.');
-          console.error('Failed to sync linkedinVerified to Firestore', error);
-        }
-      } else {
-        showToast('success', 'LinkedIn profile URL verified successfully!');
-      }
     } else {
       setLinkedinVerified(false);
-      setErrors((prev) => ({
-        ...prev,
-        linkedin: 'Please enter a valid LinkedIn URL (e.g. https://linkedin.com/in/username).'
-      }));
-      showToast('error', 'Verification failed: Invalid LinkedIn URL format.');
+      if (touched['linkedin']) {
+        setErrors((prev) => ({
+          ...prev,
+          linkedin: 'Please enter a valid LinkedIn URL (e.g. https://linkedin.com/in/username).'
+        }));
+      }
     }
   };
+
+
 
   const handleBlur = (field: string, val: string) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -585,28 +568,6 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                         <Check className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-emerald-500" />
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleVerifyLinkedin}
-                      disabled={!linkedin.trim()}
-                      className={`px-4 h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                        !linkedin.trim()
-                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                          : linkedinVerified
-                          ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-950/20 font-extrabold'
-                          : 'bg-[#0a66c2] text-white hover:bg-[#004182] hover:shadow-lg active:scale-98'
-                      }`}
-                      id="btn-verify-linkedin"
-                    >
-                      {linkedinVerified ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Verified</span>
-                        </>
-                      ) : (
-                        <span>Verify Link</span>
-                      )}
-                    </button>
                   </div>
                   {touched['linkedin'] && errors.linkedin && (
                     <span className="text-xs text-red-500 mt-1 pl-1" id="error-linkedin">

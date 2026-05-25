@@ -81,7 +81,9 @@ export function AuthForm() {
       }
 
       localStorage.setItem('jwt', data.token);
-      showToast('success', isLogin ? 'Welcome back!' : 'Account created successfully!');
+      if (!isLogin) {
+        showToast('success', 'Account created successfully!');
+      }
       
       // We manually fetch user via our mock or just trigger change
       triggerAuthChange({
