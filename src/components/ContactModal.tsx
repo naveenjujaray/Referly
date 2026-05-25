@@ -332,7 +332,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                   {contact ? 'Modify Member Dossier' : 'Add New Contact'}
                 </h3>
                 <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Referly CRM
+                  Empower others to grow
                 </p>
               </div>
               <button
