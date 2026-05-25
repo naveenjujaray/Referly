@@ -23,6 +23,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const showToast = useCallback((type: 'success' | 'error' | 'info', message: string) => {
     const id = Math.random().toString(36).substring(2, 9);
     setToasts((prev) => {
+      // Prevent duplicate messages
+      if (prev.some(t => t.message === message)) {
+        return prev;
+      }
       // Keep max 3 visible
       const updated = [...prev, { id, type, message, duration: 3000 }];
       if (updated.length > 3) {

@@ -7,7 +7,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ setView }) => {
   return (
-    <footer className="w-full bg-transparent border-t border-slate-100 dark:border-slate-900 mt-16 pb-12 pt-8 transition-colors">
+    <footer className="w-full bg-transparent border-t border-slate-100 dark:border-slate-900 mt-auto pb-1 pt-8 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           
@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ setView }) => {
         </div>
 
         {/* Small Disclaimer */}
-        <div className="mt-6 text-center md:text-left border-t border-slate-100/60 dark:border-slate-900/40 pt-4">
+        <div className="mt-3 text-center md:text-left border-t border-slate-100/60 dark:border-slate-900/40 pt-2">
           <p className="text-[11.5px] text-slate-400 dark:text-slate-500 leading-relaxed font-sans max-w-3xl">
             Referly is an independent professional networking platform and is not affiliated with, endorsed by, or in any way officially connected with employers, LinkedIn, Google, or any of their subsidiaries or affiliates.
           </p>

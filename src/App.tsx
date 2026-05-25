@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   collection,
   query,
@@ -193,14 +193,17 @@ function MainApp() {
     return user?.email === 'naveenjujarayjob@gmail.com';
   }, [user]);
 
+  const hasShownWelcomeRef = useRef(false);
+
   // Auth change observer
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setIsAuthLoading(false);
       
-      if (currentUser) {
+      if (currentUser && !hasShownWelcomeRef.current) {
         showToast('success', `Welcome back, ${currentUser.displayName || 'Developer'}`);
+        hasShownWelcomeRef.current = true;
       }
     });
     return () => unsubscribe();
@@ -1008,7 +1011,7 @@ function MainApp() {
   // But they can be separated, let's keep the user dashboard view extremely neat
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors pb-16">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors flex flex-col">
       
       {/* App Header & Navigation */}
       <Navbar
@@ -1023,7 +1026,7 @@ function MainApp() {
       />
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 flex-1 w-full">
         <AnimatePresence mode="wait">
           
           {/* View Tab 1: DASHBOARD (CRM stats, quick list, and search workspace) */}
@@ -1048,7 +1051,7 @@ function MainApp() {
                   <p className="text-sm text-blue-150 leading-relaxed max-w-xl">
                     {contacts.length === 0 
                       ? "Start building your personal CRM network by saving recruiters or company contacts."
-                      : `Keep the momentum going! You are managing ${contacts.length} professional contacts across major firms.`}
+                      : `Keep the momentum alive through meaningful connections across leading firms.`}
                   </p>
                 </div>
                 
@@ -1411,7 +1414,7 @@ function MainApp() {
                             <th className="py-4 px-4">Name</th>
                             <th className="py-4 px-4">Full Name</th>
                             <th className="py-4 px-4">Company</th>
-                            <th className="py-4 px-4 text-center">Active only</th>
+                            <th className="py-4 px-4 text-center">Status</th>
                             <th className="py-4 px-4 text-center">Community Feedback</th>
                             <th className="py-4 px-4">Email Address</th>
                             <th className="py-4 px-4">Phone (🇮🇳)</th>
@@ -1435,7 +1438,7 @@ function MainApp() {
                                 }`}
                                 id={`table-row-${contact.id}`}
                               >
-                                <td className="py-4 px-4">
+                                <td className="pt-4 pb-2 px-4">
                                   <input
                                     type="checkbox"
                                     checked={selectedContactIds.has(contact.id)}
@@ -1444,7 +1447,7 @@ function MainApp() {
                                     id={`row-select-checkbox-${contact.id}`}
                                   />
                                 </td>
-                                <td className="py-4 px-4 font-bold text-slate-805 dark:text-slate-100">
+                                <td className="pt-4 pb-2 px-4 font-bold text-slate-805 dark:text-slate-100">
                                   <div className="flex flex-col gap-1.5 justify-start items-start">
                                     {contact.company && (
                                       <div className="flex flex-wrap">
@@ -1482,31 +1485,33 @@ function MainApp() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="py-4 px-4 text-slate-600 dark:text-slate-300">
+                                <td className="pt-4 pb-2 px-4 text-slate-600 dark:text-slate-300">
                                   {contact.fullName}
                                 </td>
-                                <td className="py-4 px-4 font-semibold text-slate-700 dark:text-slate-205">
+                                <td className="pt-4 pb-2 px-4 font-semibold text-slate-700 dark:text-slate-205">
                                   <HighlightText text={contact.company} highlight={debouncedSearchQuery} />
                                 </td>
                                 
                                 {/* Status Toggle Switch */}
-                                <td className="py-4 px-4 text-center">
+                                <td className="pt-4 pb-2 px-4 text-center">
                                   <div className="flex items-center justify-center gap-2.5">
                                     {/* Minimal toggle switch for active recruiter */}
-                                    <button
-                                      onClick={() => handleToggleActive(contact)}
-                                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500/25 ${
-                                        contact.active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                                      }`}
-                                      id={`table-row-active-toggle-${contact.id}`}
-                                      title={`Toggle active recruiter status for ${contact.name}`}
-                                    >
-                                      <span
-                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-200 ${
-                                          contact.active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                                    {isAdmin && (
+                                      <button
+                                        onClick={() => handleToggleActive(contact)}
+                                        className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500/25 ${
+                                          contact.active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
                                         }`}
-                                      />
-                                    </button>
+                                        id={`table-row-active-toggle-${contact.id}`}
+                                        title={`Toggle active recruiter status for ${contact.name}`}
+                                      >
+                                        <span
+                                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-200 ${
+                                            contact.active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                                          }`}
+                                        />
+                                      </button>
+                                    )}
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-all ${
                                       contact.active
                                         ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-250/30'
@@ -1519,7 +1524,7 @@ function MainApp() {
                                 </td>
 
                                 {/* Community Feedback rating buttons */}
-                                <td className="py-4 px-4 text-center">
+                                <td className="pt-4 pb-2 px-4 text-center">
                                   <div className="flex items-center justify-center gap-3">
                                     <button
                                       onClick={() => handleFeedback(contact, 'up')}
@@ -1550,7 +1555,7 @@ function MainApp() {
                                 </td>
 
                                 {/* Copyable Email item with micro-interaction */}
-                                <td className="py-4 px-4">
+                                <td className="pt-4 pb-2 px-4">
                                   <div className="flex items-center gap-1 text-slate-605 dark:text-slate-350 select-all font-mono text-xs">
                                     <span className="truncate max-w-[140px]">{contact.email}</span>
                                     <button
@@ -1567,13 +1572,13 @@ function MainApp() {
                                   </div>
                                 </td>
 
-                                <td className="py-4 px-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-slate-400">
+                                <td className="pt-4 pb-2 px-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-slate-400">
                                   {contact.phone || '—'}
                                 </td>
 
                                 {/* Hover visible Actions: Edit and Delete buttons */}
                                 {isAdmin && (
-                                  <td className="py-4 px-4 text-right">
+                                  <td className="pt-4 pb-2 px-4 text-right">
                                     <div className="flex items-center justify-end gap-1 select-none">
                                       <button
                                         onClick={() => handleOpenEdit(contact)}
