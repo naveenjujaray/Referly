@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import cors from "cors";
-import { createServer as createViteServer } from "vite";
 import authRoutes from "./src/routes/auth";
 import userRoutes from "./src/routes/user";
 import contactsRoutes from "./src/routes/contacts";
@@ -26,6 +25,7 @@ export async function createExpressApp() {
   // Serve static files ONLY if not on Vercel
   // Vercel handles static routing automatically
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",

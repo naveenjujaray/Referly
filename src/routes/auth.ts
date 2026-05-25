@@ -28,6 +28,11 @@ router.post("/signup", async (req, res) => {
       return res.status(400).json({ error: "Invalid email format" });
     }
 
+    // Check if database is configured on Vercel
+    if (process.env.VERCEL && (!process.env.DATABASE_URL || (!process.env.DATABASE_URL.includes("libsql") && !process.env.DATABASE_URL.includes("http")))) {
+      return res.status(500).json({ error: "Database not configured. Please set a valid Turso DATABASE_URL in your Vercel environment variables." });
+    }
+
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
@@ -77,6 +82,11 @@ router.post("/login", async (req, res) => {
 
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
+    }
+
+    // Check if database is configured on Vercel
+    if (process.env.VERCEL && (!process.env.DATABASE_URL || (!process.env.DATABASE_URL.includes("libsql") && !process.env.DATABASE_URL.includes("http")))) {
+      return res.status(500).json({ error: "Database not configured. Please set a valid Turso DATABASE_URL in your Vercel environment variables." });
     }
 
     const user = await prisma.user.findUnique({

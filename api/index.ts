@@ -1,6 +1,10 @@
-import { getApp } from "../server";
-
 export default async (req: any, res: any) => {
-  const app = await getApp();
-  return app(req, res);
+  try {
+    const { getApp } = await import("../server");
+    const app = await getApp();
+    return app(req, res);
+  } catch (error: any) {
+    console.error("Vercel App Init Error:", error);
+    res.status(500).json({ error: "Server Initialization Error", details: String(error), stack: error?.stack });
+  }
 };

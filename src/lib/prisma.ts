@@ -20,14 +20,23 @@ function isValidLibsqlUrl(url: string): boolean {
 
 let targetUrl = "file:./prisma/dev.db";
 
-if (isValidLibsqlUrl(databaseUrl)) {
-  if (databaseUrl.startsWith("file:") && !databaseUrl.includes("prisma/") && databaseUrl.includes("dev.db")) {
-    targetUrl = "file:./prisma/dev.db";
+try {
+  // If we are in production/Vercel and DATABASE_URL is not set to a remote URL,
+  // we cannot write to disk safely (and prisma dir might not exist).
+  // Fall back to memory to prevent crash.
+  if (process.env.VERCEL && !databaseUrl.includes("libsql") && !databaseUrl.includes("http")) {
+    targetUrl = "file::memory:";
+  } else if (isValidLibsqlUrl(databaseUrl)) {
+    if (databaseUrl.startsWith("file:") && !databaseUrl.includes("prisma/") && databaseUrl.includes("dev.db")) {
+      targetUrl = "file:./prisma/dev.db";
+    } else {
+      targetUrl = databaseUrl;
+    }
   } else {
-    targetUrl = databaseUrl;
+    console.warn(`DATABASE_URL "${databaseUrl}" is not a valid libSQL/Turso URL. Falling back to local file:./prisma/dev.db`);
   }
-} else {
-  console.warn(`DATABASE_URL "${databaseUrl}" is not a valid libSQL/Turso URL. Falling back to local file:./prisma/dev.db`);
+} catch (e) {
+  targetUrl = "file::memory:";
 }
 
 // Construct the client
