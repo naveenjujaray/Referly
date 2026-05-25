@@ -1229,22 +1229,17 @@ function MainApp() {
                               )}
                               <div className="font-bold text-slate-905 dark:text-slate-105 flex items-center flex-wrap gap-1.5">
                                 <HighlightText text={contact.name} highlight={debouncedSearchQuery} />
-                                {contact.linkedinVerified ? (
-                                  <span 
-                                    className="inline-flex items-center justify-center text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-emerald-300/80 dark:border-emerald-500/30 shadow-xs uppercase tracking-wide select-none"
-                                    title="Verified Recruiter/Connection"
+                                {contact.linkedin ? (
+                                  <a
+                                    href={contact.linkedin}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center justify-center text-[9px] text-white bg-[#0a66c2] hover:bg-[#004182] px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-[#0a66c2] shadow-xs uppercase tracking-wide transition-colors cursor-pointer"
+                                    title="LinkedIn Profile"
                                   >
-                                    <CheckCircle className="w-3 h-3 text-emerald-600 fill-current dark:text-emerald-400 animate-pulse" />
-                                    <span>Verified</span>
-                                  </span>
-                                ) : isValidLinkedIn(contact.linkedin) ? (
-                                  <span 
-                                    className="inline-flex items-center justify-center text-[9px] text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-sans font-semibold gap-0.5 opacity-80 select-none"
-                                    title="LinkedIn Profile Detected"
-                                  >
-                                    <CheckCircle className="w-2.5 h-2.5 text-emerald-600 fill-current dark:text-emerald-400" />
-                                    <span>Link Set</span>
-                                  </span>
+                                    <span>LinkedIn</span>
+                                  </a>
                                 ) : null}
                               </div>
                               <div className="text-xs text-slate-403 dark:text-slate-500 mt-0.5">
@@ -1371,32 +1366,16 @@ function MainApp() {
                                   </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2">
-                                  <div>
-                                    <span className="block text-[10px] uppercase font-mono text-slate-400">LinkedIn Contact</span>
-                                    {contact.linkedin ? (
-                                      <a
-                                        href={contact.linkedin}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-[#0a66c2] font-semibold flex items-center gap-0.5 hover:underline"
-                                      >
-                                        Click here <ExternalLink className="w-3 h-3" />
-                                      </a>
-                                    ) : (
-                                      <span className="text-slate-400 font-mono">—</span>
-                                    )}
-                                  </div>
-
-                                  {isAdmin && (
+                                {isAdmin && (
+                                  <div className="grid grid-cols-1 gap-2">
                                     <div>
                                       <span className="block text-[10px] uppercase font-mono text-slate-400">Contributor</span>
                                       <span className="font-mono text-[10px] text-slate-400 truncate block">
                                         {contact.createdBy}
                                       </span>
                                     </div>
-                                  )}
-                                </div>
+                                  </div>
+                                )}
                               </motion.div>
                             )}
                           </AnimatePresence>
@@ -1436,7 +1415,6 @@ function MainApp() {
                             <th className="py-4 px-4 text-center">Community Feedback</th>
                             <th className="py-4 px-4">Email Address</th>
                             <th className="py-4 px-4">Phone (🇮🇳)</th>
-                            <th className="py-4 px-4">LinkedIn Profile</th>
                             {isAdmin && <th className="py-4 px-4 text-right">Actions</th>}
                           </tr>
                         </thead>
@@ -1489,22 +1467,17 @@ function MainApp() {
                                     )}
                                     <div className="flex items-center gap-1.5 flex-wrap">
                                       <HighlightText text={contact.name} highlight={debouncedSearchQuery} />
-                                      {contact.linkedinVerified ? (
-                                        <span 
-                                          className="inline-flex items-center justify-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-emerald-300 dark:border-emerald-500/30 shadow-xs uppercase tracking-wide select-none"
-                                          title="Verified Recruiter/Connection"
+                                      {contact.linkedin ? (
+                                        <a
+                                          href={contact.linkedin}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center justify-center text-[9px] text-white bg-[#0a66c2] hover:bg-[#004182] px-2 py-0.5 rounded-full font-sans font-extrabold gap-1 border border-[#0a66c2] shadow-xs uppercase tracking-wide transition-colors cursor-pointer"
+                                          title="LinkedIn Profile"
                                         >
-                                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600 fill-current dark:text-emerald-400 animate-pulse" />
-                                          <span className="text-[10px] tracking-tight">Verified</span>
-                                        </span>
-                                      ) : isValidLinkedIn(contact.linkedin) ? (
-                                        <span 
-                                          className="inline-flex items-center justify-center text-[11px] text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-sans font-semibold gap-0.5 opacity-80 select-none"
-                                          title="LinkedIn Profile Detected"
-                                        >
-                                          <CheckCircle className="w-2.5 h-2.5 text-emerald-600 fill-current dark:text-emerald-400" />
-                                          <span className="text-[9px] tracking-tight uppercase">Link Set</span>
-                                        </span>
+                                          <span>LinkedIn</span>
+                                        </a>
                                       ) : null}
                                     </div>
                                   </div>
@@ -1596,22 +1569,6 @@ function MainApp() {
 
                                 <td className="py-4 px-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-slate-400">
                                   {contact.phone || '—'}
-                                </td>
-
-                                {/* Link display pattern */}
-                                <td className="py-4 px-4">
-                                  {contact.linkedin ? (
-                                    <a
-                                      href={contact.linkedin}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-[#0a66c2] font-semibold flex items-center gap-0.5 hover:underline text-xs cursor-pointer"
-                                    >
-                                      Click here <ExternalLink className="w-3 h-3 text-[#0a66c2]" />
-                                    </a>
-                                  ) : (
-                                    <span className="text-slate-350 dark:text-slate-600 font-serif">—</span>
-                                  )}
                                 </td>
 
                                 {/* Hover visible Actions: Edit and Delete buttons */}
