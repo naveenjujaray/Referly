@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { User, Lock, Mail, AlertTriangle } from 'lucide-react';
 import { useToast } from './ToastContainer';
+import { triggerAuthChange } from '../lib/auth';
 
 interface ProfileProps {
   user: any;
@@ -58,10 +59,12 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
       }
 
       showToast('success', 'Name updated successfully');
-      // Update local user object so navbar reflects changes immediately.
-      // Wait, firebase auth might need a reload, or we can just hope state catches up.
+      // Update global user state
       if (user) {
-        user.displayName = name.trim();
+        triggerAuthChange({
+          ...user,
+          displayName: name.trim()
+        });
       }
     } catch (err: any) {
       setNameError(err.message || 'An error occurred');

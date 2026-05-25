@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
-    "@libsql/client": "^0.17.3",
+    "@libsql/client": "^0.8.1",
     "@prisma/adapter-libsql": "^5.21.1",
     "@prisma/client": "^5.21.1",
     "@tailwindcss/vite": "^4.1.14",
