@@ -104,13 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               Directory
             </button>
-            <button
-              onClick={() => handleNavClick('export')}
-              className={`h-full px-2 pt-1 flex items-center justify-center text-sm transition-all cursor-pointer ${linkActiveClasses('export')}`}
-              id="nav-tab-export"
-            >
-              Export
-            </button>
+
 
             {/* Admin only Navbar button */}
             {isAdmin && (
@@ -277,13 +271,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     Directory
                   </button>
-                  <button
-                    onClick={() => handleNavClick('export')}
-                    className={`w-full text-left px-4 py-3 rounded-xl text-sm transition-all flex items-center gap-3 cursor-pointer ${drawerLinkActiveClasses('export')}`}
-                    id="mobile-nav-export"
-                  >
-                    Export
-                  </button>
+
 
                   {/* Admin Only Portal (Mobile hamburger drawer option) */}
                   {isAdmin && (

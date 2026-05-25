@@ -665,7 +665,12 @@ function MainApp() {
 
   // CSV Exporter using UTF-8 BOM
   const handleCSVExport = async () => {
-    if (contacts.length === 0) {
+    let contactsToExport = contacts;
+    if (selectedContactIds.size > 0) {
+      contactsToExport = contacts.filter((c) => selectedContactIds.has(c.id));
+    }
+
+    if (contactsToExport.length === 0) {
       showToast('error', 'No contact records exist to export.');
       return;
     }
@@ -689,7 +694,7 @@ function MainApp() {
 
       const csvRows = [headers.join(',')];
 
-      contacts.forEach((c) => {
+      contactsToExport.forEach((c) => {
         const row = [
           `"${(c.name || '').replace(/"/g, '""')}"`,
           `"${(c.fullName || '').replace(/"/g, '""')}"`,
@@ -712,7 +717,7 @@ function MainApp() {
       link.click();
       document.body.removeChild(link);
 
-      showToast('success', `${contacts.length} contacts exported successfully.`);
+      showToast('success', `${contactsToExport.length} contacts exported successfully.`);
     } catch (e) {
       showToast('error', 'Export compilation aborted.');
     } finally {
@@ -1099,6 +1104,25 @@ function MainApp() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {/* Export / Download Trigger */}
+                    <button
+                      onClick={handleCSVExport}
+                      disabled={isExporting}
+                      className="h-11 px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2 transition-all transform active:scale-97 cursor-pointer"
+                      id="export-contacts-dashboard-btn"
+                    >
+                      {isExporting ? (
+                        <>
+                          <div className="w-4 h-4 rounded-full border-2 border-slate-400 border-t-slate-700 animate-spin" />
+                          <span>Exporting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          <span>{selectedContactIds.size > 0 ? 'Export Selected' : 'Export All'}</span>
+                        </>
+                      )}
+                    </button>
                     {/* Add Contact Trigger */}
                     <button
                       onClick={handleOpenCreate}
@@ -1675,73 +1699,7 @@ function MainApp() {
             </motion.div>
           )}
 
-          {/* View Tab 3: EXPORT (CSV compiler / file generation) */}
-          {currentView === 'export' && (
-            <motion.div
-              key="export-view"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="max-w-2xl mx-auto space-y-6"
-            >
-              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-300 via-blue-500 to-[#1e3a5f]" />
-                
-                <div className="w-12 h-12 bg-blue-50 dark:bg-blue-950/40 rounded-2xl flex items-center justify-center text-[#2563eb] mb-6">
-                  <Download className="w-6 h-6 animate-bounce" />
-                </div>
 
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white font-sans tracking-tight" id="export-title">
-                  Export Document Compilation
-                </h2>
-                <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">
-                  Download database locally as CSV / Microsoft Excel Spreadsheet
-                </p>
-
-                <div className="space-y-4 my-6 text-sm text-slate-505 dark:text-slate-400 leading-relaxed">
-                  <p>
-                    This utility compiles all active and archived recruiters, call names, official companies, mails, formatted phones, and LinkedIn URLs compiled locally on your device database.
-                  </p>
-                  <p>
-                    Full compatibility with <strong>Microsoft Excel</strong>, Numbers (MacOS), Google Sheets, and CRM ingestion pipelines.
-                  </p>
-
-                  {/* Summary of what will be compiled */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 space-y-2">
-                    <span className="block text-xs font-bold text-slate-400 uppercase font-mono tracking-widest">
-                      Dossier Statistics:
-                    </span>
-                    <ul className="list-disc list-inside space-y-1 font-sans text-xs">
-                      <li>Total directory records: <strong>{contacts.length}</strong></li>
-                      <li>Active recruiter connections: <strong>{contacts.filter((c) => c.active).length}</strong></li>
-                      <li>Output format: <strong>Unicode UTF-8 (CSV) with BOM</strong></li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Main trigger button */}
-                <button
-                  onClick={handleCSVExport}
-                  disabled={isExporting}
-                  className="w-full h-11 rounded-xl bg-[#2563eb] border border-blue-600 hover:bg-[#1e3a5f] hover:border-[#1e3a5f] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg hover:shadow-blue-500/10 active:scale-98 transition-all cursor-pointer"
-                  id="csv-download-trigger"
-                >
-                  {isExporting ? (
-                    <>
-                      <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                      Generating File...
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4.5 h-4.5" />
-                      Compile & Download (.CSV)
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          )}
 
           {/* View Tab: Profile */}
           {currentView === 'profile' && (

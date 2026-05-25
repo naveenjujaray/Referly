@@ -48,7 +48,7 @@ export const BulkToolbar: React.FC<BulkToolbarProps> = ({
                 Clear
               </button>
 
-              {isAdmin ? (
+              {isAdmin && (
                 <button
                   type="button"
                   onClick={onBulkDelete}
@@ -58,14 +58,6 @@ export const BulkToolbar: React.FC<BulkToolbarProps> = ({
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete Selected
                 </button>
-              ) : (
-                <div 
-                  className="flex items-center gap-1 text-slate-500 text-xs px-2 select-none font-mono"
-                  id="bulk-toolbar-admin-only-label"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 text-slate-500" />
-                  Admin Delete Only
-                </div>
               )}
             </div>
           </motion.div>
