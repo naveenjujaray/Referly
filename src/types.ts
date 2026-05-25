@@ -28,7 +28,7 @@ export interface ActivityLog {
   timestamp: any; // Firestore Timestamp
 }
 
-export type AppView = 'dashboard' | 'contacts' | 'export' | 'admin' | 'admin-activity' | 'profile' | 'terms' | 'privacy' | 'community-guidelines';
+export type AppView = 'dashboard' | 'contacts' | 'export' | 'admin' | 'admin-activity' | 'terms' | 'privacy' | 'community-guidelines';
 
 export interface Toast {
   id: string;
