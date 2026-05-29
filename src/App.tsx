@@ -188,6 +188,28 @@ function MainApp() {
   // Track email copied transitions
   const [lastCopiedEmail, setLastCopiedEmail] = useState<string | null>(null);
 
+  // Scroll to Top state
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 300) {
+        setShowScrollTop(true);
+      } else {
+        setShowScrollTop(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  };
+
   // Determine admin access based on the exact updated instructions
   const isAdmin = useMemo(() => {
     return user?.email === 'naveenjujarayjob@gmail.com';
@@ -224,10 +246,14 @@ function MainApp() {
 
   // System theme preference change listener
   useEffect(() => {
-    if (themeSource === 'system' && typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const handleSystemThemeChange = (e: MediaQueryListEvent) => {
-        setIsDarkMode(e.matches);
+        if (e.matches) {
+          setIsDarkMode(true);
+        } else if (themeSource === 'system') {
+          setIsDarkMode(false);
+        }
       };
       
       if (mediaQuery.addEventListener) {
@@ -252,9 +278,11 @@ function MainApp() {
       const root = window.document.documentElement;
       if (isDarkMode) {
         root.classList.add('dark');
+        root.style.colorScheme = 'only dark';
         localStorage.setItem('theme', 'dark');
       } else {
         root.classList.remove('dark');
+        root.style.colorScheme = 'only light';
         localStorage.setItem('theme', 'light');
       }
       if (!localStorage.getItem('themeSource')) {
@@ -1933,6 +1961,25 @@ function MainApp() {
       </main>
 
       <Footer setView={handleViewShift} />
+
+      {/* Scroll to Top button */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 10 }}
+            transition={{ duration: 0.15 }}
+            onClick={scrollToTop}
+            className="fixed bottom-24 right-6 lg:bottom-6 lg:right-6 z-30 w-12 h-12 rounded-full bg-slate-900 border border-slate-800 text-white flex items-center justify-center shadow-xl active:scale-95 hover:bg-slate-800 transition-all cursor-pointer dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+            aria-label="Scroll to top"
+            title="Scroll to top"
+            id="scroll-to-top-btn"
+          >
+            <ChevronUp className="w-5 h-5 stroke-[2.5]" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* Floating Action Buttons (FAB) on mobile inside primary viewport */}
       <div className="block lg:hidden fixed bottom-6 right-6 z-30" id="mobile-floating-fab">

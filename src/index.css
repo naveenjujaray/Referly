@@ -6,6 +6,10 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  color-scheme: light dark;
+}
+
 @variant dark (&:where(.dark, .dark *));
 
 body {

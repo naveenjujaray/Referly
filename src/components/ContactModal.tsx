@@ -459,9 +459,15 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                       value={email}
                       onChange={handleEmailChange}
                       onBlur={() => handleBlur('email', email)}
+                      onClick={() => {
+                        if (contact && email && email === contact.email) {
+                          handleCopyEmail();
+                        }
+                      }}
+                      title={contact && email && email === contact.email ? 'Click anywhere inside to copy the pre-filled email' : undefined}
                       className={`w-full h-[44px] pl-3.5 pr-11 rounded-xl border font-sans text-sm outline-none transition-all ${
                         touched['email'] && errors.email
-                          ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                          ? 'border-red-500 focus:border-[#2563eb]'
                           : touched['email'] && !errors.email && email.trim()
                           ? 'border-emerald-500 focus:border-emerald-500'
                           : 'border-slate-200 dark:border-slate-700 focus:border-[#2563eb] dark:focus:border-[#2563eb] dark:bg-slate-900/50 dark:text-slate-100'

@@ -82,17 +82,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 pointer-events-none select-none">
-              <ReferlyBrandIcon size={36} className="w-9 h-9" />
-              <div className="flex flex-col">
-                <span className="font-bold font-sans text-sm tracking-tight text-slate-900 dark:text-white leading-none font-sans">
-                  Referly
-                </span>
-                <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">
-                  Built for your next opportunity
-                </span>
+            {user ? (
+              <button
+                onClick={() => handleNavClick('dashboard')}
+                className="flex items-center gap-2 hover:opacity-85 active:scale-[0.98] transition-all duration-200 cursor-pointer text-left focus:outline-none rounded-lg p-1"
+                title="Go to Directory Home"
+                id="navbar-logo-btn"
+              >
+                <ReferlyBrandIcon size={36} className="w-9 h-9" />
+                <div className="flex flex-col">
+                  <span className="font-bold font-sans text-sm tracking-tight text-slate-900 dark:text-white leading-none">
+                    Referly
+                  </span>
+                  <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">
+                    Built for your next opportunity
+                  </span>
+                </div>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 pointer-events-none select-none">
+                <ReferlyBrandIcon size={36} className="w-9 h-9" />
+                <div className="flex flex-col">
+                  <span className="font-bold font-sans text-sm tracking-tight text-slate-900 dark:text-white leading-none">
+                    Referly
+                  </span>
+                  <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">
+                    Built for your next opportunity
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Center navigation links: Desktop (>1024px) */}
@@ -246,13 +265,28 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Drawer Upper content */}
               <div>
                 <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <ReferlyBrandIcon size={32} className="w-8 h-8" />
-                    <div className="flex flex-col">
-                      <span className="font-extrabold text-sm text-[#1e3a5f] dark:text-blue-400 leading-none">Referly</span>
-                      <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">Built for your next opportunity</span>
+                  {user ? (
+                    <button
+                      onClick={() => handleNavClick('dashboard')}
+                      className="flex items-center gap-2 hover:opacity-85 active:scale-[0.98] transition-all duration-200 cursor-pointer text-left focus:outline-none rounded-lg p-1"
+                      title="Go to Directory Home"
+                      id="mobile-drawer-logo-btn"
+                    >
+                      <ReferlyBrandIcon size={32} className="w-8 h-8" />
+                      <div className="flex flex-col">
+                        <span className="font-extrabold text-sm text-[#1e3a5f] dark:text-blue-400 leading-none">Referly</span>
+                        <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">Built for your next opportunity</span>
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 pointer-events-none select-none">
+                      <ReferlyBrandIcon size={32} className="w-8 h-8" />
+                      <div className="flex flex-col">
+                        <span className="font-extrabold text-sm text-[#1e3a5f] dark:text-blue-400 leading-none">Referly</span>
+                        <span className="text-[10px] font-mono font-medium text-slate-400 mt-0.5 leading-none">Built for your next opportunity</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <button
                     onClick={() => setIsDrawerOpen(false)}
                     className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 border border-slate-100 dark:border-slate-800 rounded-lg cursor-pointer"
