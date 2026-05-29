@@ -6,6 +6,7 @@ interface BulkToolbarProps {
   selectedCount: number;
   onClearSelection: () => void;
   onBulkDelete: () => void;
+  onBulkToggleActive: () => void;
   isAdmin: boolean;
 }
 
@@ -13,6 +14,7 @@ export const BulkToolbar: React.FC<BulkToolbarProps> = ({
   selectedCount,
   onClearSelection,
   onBulkDelete,
+  onBulkToggleActive,
   isAdmin,
 }) => {
   return (
@@ -49,15 +51,26 @@ export const BulkToolbar: React.FC<BulkToolbarProps> = ({
               </button>
 
               {isAdmin && (
-                <button
-                  type="button"
-                  onClick={onBulkDelete}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 font-semibold text-xs text-white transition-all transform active:scale-97 cursor-pointer hover:shadow-lg hover:shadow-red-600/20"
-                  id="bulk-toolbar-delete"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete Selected
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={onBulkToggleActive}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-semibold text-xs text-white transition-all transform active:scale-97 cursor-pointer hover:shadow-lg hover:shadow-indigo-600/20"
+                    id="bulk-toolbar-toggle-active"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    Toggle Active
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onBulkDelete}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 font-semibold text-xs text-white transition-all transform active:scale-97 cursor-pointer hover:shadow-lg hover:shadow-red-600/20"
+                    id="bulk-toolbar-delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Selected
+                  </button>
+                </>
               )}
             </div>
           </motion.div>

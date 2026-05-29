@@ -22,6 +22,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   BarChart,
   Bar,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -40,10 +42,13 @@ import {
   Edit2,
   ExternalLink,
   Users,
+  UserPlus,
+  Calendar,
   Briefcase,
   Share2,
   Lock,
   Download,
+  FileSpreadsheet,
   AlertTriangle,
   FolderMinus,
   FolderIcon,
@@ -66,6 +71,8 @@ import { ReferlyHeroSVG } from './components/ReferlyHeroSVG';
 import { ReferlyBrandIcon } from './components/ReferlyBrandIcon';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ContactModal } from './components/ContactModal';
+import { ImportModal } from './components/ImportModal';
+import { CompanyTreemap } from './components/CompanyTreemap';
 import { BulkToolbar } from './components/BulkToolbar';
 import { ActivityLogsTable } from './components/ActivityLogsTable';
 import { Navbar } from './components/Navbar';
@@ -109,6 +116,21 @@ function MainApp() {
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const [isLyingOffline, setIsLyingOffline] = useState(false);
+
+  // Admin stats for user visualization and last 7 days table
+  const [adminStats, setAdminStats] = useState<{
+    totalUsers: number;
+    recentUsers: {
+      id: string;
+      name: string;
+      email: string;
+      referralCode: string;
+      createdAt: string;
+      lastLogin: string | null;
+    }[];
+    signupHistory: { date: string; count: number }[];
+  } | null>(null);
+  const [isAdminStatsLoading, setIsAdminStatsLoading] = useState(false);
 
   // Layout View States
   const [currentView, setView] = useState<AppView>('dashboard');
@@ -180,6 +202,7 @@ function MainApp() {
 
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
 
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Tracks Row highlights during status flashes
@@ -346,6 +369,34 @@ function MainApp() {
     return () => unsubscribe();
   }, [user, isAdmin]);
 
+  // Synchronize admin statistics
+  useEffect(() => {
+    if (!user || !isAdmin || currentView !== 'admin') {
+      return;
+    }
+
+    const fetchAdminStats = async () => {
+      setIsAdminStatsLoading(true);
+      try {
+        const token = localStorage.getItem('jwt');
+        if (!token) return;
+        const res = await fetch('/api/user/admin-stats', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setAdminStats(data);
+        }
+      } catch (e) {
+        console.error("Failed to load admin stats", e);
+      } finally {
+        setIsAdminStatsLoading(false);
+      }
+    };
+
+    fetchAdminStats();
+  }, [user, isAdmin, currentView]);
+
   // Debounced Search term (300ms)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -371,7 +422,7 @@ function MainApp() {
   const createActivityLog = async (
     contactName: string,
     company: string,
-    action: 'created' | 'updated' | 'deleted' | 'bulk_deleted' | 'thumbs_up' | 'thumbs_down'
+    action: 'created' | 'updated' | 'deleted' | 'bulk_deleted' | 'bulk_updated' | 'thumbs_up' | 'thumbs_down'
   ) => {
     if (!user) return;
     try {
@@ -679,6 +730,53 @@ function MainApp() {
     }
   };
 
+  // Bulk active toggle
+  const handleBulkToggleActive = async () => {
+    if (selectedContactIds.size === 0) return;
+    if (!isAdmin) {
+      showToast('error', 'Only the administrator can batch-toggle active status.');
+      return;
+    }
+
+    const idsToToggle = Array.from(selectedContactIds);
+    const originalList = [...contacts];
+
+    // Optimistically toggle all selected contacts
+    setContacts((prev) => prev.map((c) => {
+      if (selectedContactIds.has(c.id)) {
+        return { ...c, active: !c.active };
+      }
+      return c;
+    }));
+    setSelectedContactIds(new Set());
+
+    try {
+      const batch = writeBatch(db);
+      idsToToggle.forEach((cId: string) => {
+        const matchingContact = originalList.find(c => c.id === cId);
+        if (matchingContact) {
+            batch.update(doc(db, 'contacts', cId), { 
+                active: !matchingContact.active,
+                updatedAt: serverTimestamp()
+            });
+        }
+      });
+      await batch.commit();
+
+      await createActivityLog(
+        `${idsToToggle.length} Contacts`,
+        'Multiple',
+        'bulk_updated'
+      );
+      showToast('success', `${idsToToggle.length} contacts toggled successfully`);
+    } catch (e) {
+      setContacts(originalList);
+      showToast('error', 'Bulk toggle transaction failed. Synced states restored.');
+      // The parameter for handleFirestoreError takes error, type, context
+      handleFirestoreError(e, OperationType.WRITE, 'contacts_bulk_toggle');
+    }
+  };
+
   // Clipboard copy helper for contacts list
   const handleCopyText = async (val: string, label: string) => {
     try {
@@ -841,6 +939,14 @@ function MainApp() {
     return Math.ceil(processedContacts.length / ITEMS_PER_PAGE) || 1;
   }, [processedContacts.length]);
 
+  const uniqueCompanies = useMemo(() => {
+    const companies = new Set<string>();
+    contacts.forEach(c => {
+      if (c.company) companies.add(c.company.trim());
+    });
+    return Array.from(companies).sort((a, b) => a.localeCompare(b));
+  }, [contacts]);
+
   // Unique list of companies for the company filter badges
   const uniqueCompaniesWithCount = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -892,6 +998,56 @@ function MainApp() {
   const handleOpenCreate = () => {
     setSelectedContactForEdit(null);
     setIsContactModalOpen(true);
+  };
+
+  // Handle bulk importing contacts
+  const handleImportContacts = async (importedPayloads: any[]) => {
+    if (!user) {
+      showToast('error', 'Please log in to import contacts.');
+      return;
+    }
+
+    const originalList = [...contacts];
+    
+    // Create optimistic contact items
+    const optimisticContacts: Contact[] = importedPayloads.map((payload) => {
+      const tempId = Math.random().toString(36).substring(2, 9) + Date.now().toString(36).substring(4);
+      return {
+        id: tempId,
+        ...payload,
+        ownerId: user.email || '',
+        createdBy: user.displayName || 'Active Member',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+    });
+
+    // Optimistically prepend to contacts
+    setContacts((prev) => [...optimisticContacts, ...prev]);
+
+    try {
+      // Loop to write to database
+      const promises = importedPayloads.map(async (payload) => {
+        return addDoc(collection(db, 'contacts'), {
+          ...payload,
+          ownerId: user.email,
+          createdBy: user.displayName || 'Active Member',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      });
+
+      await Promise.all(promises);
+
+      // Create a single bulk activity log for this import
+      await createActivityLog("Bulk Import", `${importedPayloads.length} recruited personnel`, 'created');
+
+      showToast('success', `Successfully imported ${importedPayloads.length} directory contacts!`);
+    } catch (error) {
+      setContacts(originalList); // Rollback
+      showToast('error', 'Import synchronization failed. Reverting bulk changes.');
+      console.error(error);
+    }
   };
 
   // Open Delete Confirmation Dialog
@@ -1151,6 +1307,17 @@ function MainApp() {
                         </>
                       )}
                     </button>
+                    {/* Import Contacts Trigger */}
+                    {user && (
+                      <button
+                        onClick={() => setIsImportModalOpen(true)}
+                        className="h-11 px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2 transition-all transform hover:scale-103 active:scale-97 cursor-pointer animate-fade-in"
+                        id="import-contacts-dashboard-btn"
+                      >
+                        <FileSpreadsheet className="w-4.5 h-4.5 text-blue-600 dark:text-blue-400" />
+                        <span>Import CSV/Excel</span>
+                      </button>
+                    )}
                     {/* Add Contact Trigger */}
                     <button
                       onClick={handleOpenCreate}
@@ -1449,10 +1616,10 @@ function MainApp() {
 
                   {/* Tablet/Desktop Hybrid Grid & Sticky Table View */}
                   <div className="hidden sm:block border border-slate-150 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-sm" id="contacts-table-layout">
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto max-h-[650px] overflow-y-auto">
                       <table className="w-full text-left border-collapse table-auto">
-                        <thead>
-                          <tr className="bg-slate-50/75 dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800 text-xs font-bold text-slate-400 dark:text-slate-550 uppercase tracking-wider font-mono">
+                        <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-950/95 backdrop-blur-md shadow-sm">
+                          <tr className="border-b border-slate-100 dark:border-slate-800 text-xs font-bold text-slate-400 dark:text-slate-550 uppercase tracking-wider font-mono">
                             <th className="py-4 px-4 w-10">
                               {/* Bulk selection checkbox */}
                               <input
@@ -1483,8 +1650,8 @@ function MainApp() {
                                 exit={{ opacity: 0, x: -20 }}
                                 transition={{ duration: 0.2 }}
                                 key={contact.id}
-                                className={`group transition-all hover:bg-slate-50/75 dark:hover:bg-slate-850/30 ${
-                                  selectedContactIds.has(contact.id) ? 'bg-blue-50/45 dark:bg-slate-800/25' : ''
+                                className={`group transition-colors duration-350 ease-in-out hover:bg-slate-50/90 dark:hover:bg-slate-800/50 ${
+                                  selectedContactIds.has(contact.id) ? 'selected-row bg-blue-50/45 dark:bg-slate-800/25' : ''
                                 } ${
                                   flashingRowId === contact.id ? 'bg-emerald-50 dark:bg-emerald-950/20 opacity-80 duration-400' : ''
                                 }`}
@@ -1760,75 +1927,147 @@ function MainApp() {
                   Exclusively owned security controls for Referly
                 </p>
                 
-                <div className="mt-8 mb-6 h-64 border border-slate-100 dark:border-slate-800 p-4 rounded-xl">
-                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-4 font-mono">Contact Creation Activity (Last 7 Days)</h3>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={(() => {
-                        const days = [...Array(7)].map((_, i) => {
-                          const d = new Date();
-                          d.setDate(d.getDate() - i);
-                          return d.toISOString().split('T')[0];
-                        }).reverse();
-                        return days.map(day => ({
-                          date: day,
-                          count: contacts.filter(c => new Date(c.createdAt || Date.now()).toISOString().split('T')[0] === day).length
-                        }));
-                      })()}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
-                      <XAxis dataKey="date" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
-                      <YAxis tick={{fontSize: 10}} tickLine={false} axisLine={false} />
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                        cursor={{fill: 'rgba(0,0,0,0.04)'}}
-                      />
-                      <Bar dataKey="count" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8 mb-6">
+                  {/* Left Column: Contact Creation Activity (Last 7 Days) */}
+                  <div className="border border-slate-100 dark:border-slate-800 p-5 rounded-2xl bg-slate-50/25 dark:bg-slate-900/40">
+                    <h3 className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-4 font-mono uppercase tracking-wider">
+                      Contact Creation Activity (Last 7 Days)
+                    </h3>
+                    <div className="h-56">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={(() => {
+                            const days = [...Array(7)].map((_, i) => {
+                              const d = new Date();
+                              d.setDate(d.getDate() - i);
+                              return d.toISOString().split('T')[0];
+                            }).reverse();
+                            return days.map(day => ({
+                              date: day,
+                              count: contacts.filter(c => new Date(c.createdAt || Date.now()).toISOString().split('T')[0] === day).length
+                            }));
+                          })()}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                          <XAxis dataKey="date" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                          <YAxis tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                          <Tooltip 
+                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                            cursor={{fill: 'rgba(0,0,0,0.04)'}}
+                          />
+                          <Bar dataKey="count" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Right Column: User Signups Growth (Last 7 Days) */}
+                  <div className="border border-slate-100 dark:border-slate-800 p-5 rounded-2xl bg-slate-50/25 dark:bg-slate-900/40">
+                    <h3 className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-4 font-mono uppercase tracking-wider flex items-center justify-between">
+                      <span>New User Registrations (Last 7 Days)</span>
+                      {isAdminStatsLoading && (
+                        <span className="text-[10px] lowercase text-[#2563eb] font-sans flex items-center gap-1 font-normal">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb] animate-ping" /> querying...
+                        </span>
+                      )}
+                    </h3>
+                    <div className="h-56">
+                      {adminStats ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={adminStats.signupHistory}>
+                            <defs>
+                              <linearGradient id="userSignupGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
+                                <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                            <XAxis dataKey="date" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                            <YAxis tick={{fontSize: 10}} tickLine={false} axisLine={false} allowDecimals={false} />
+                            <Tooltip 
+                              contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                              cursor={{stroke: '#10b981', strokeWidth: 1}}
+                            />
+                            <Area type="monotone" dataKey="count" name="Signups" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#userSignupGrad)" />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-xs text-slate-400 dark:text-slate-500 font-mono">
+                          {isAdminStatsLoading ? "Analyzing database metrics..." : "No signup metrics statistics loaded"}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-                  {/* Stat Card 1 */}
-                  <div className="p-5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                  {/* Stat Card 1 - Total Registered Users */}
+                  <div className="p-5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/35 relative overflow-hidden group hover:shadow-md transition-all duration-300">
+                    <span className="block text-xs font-bold text-indigo-500 uppercase font-mono tracking-widest mb-1">
+                      Total System Users
+                    </span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-black text-indigo-950 dark:text-indigo-400">
+                        {isAdminStatsLoading ? (
+                          <span className="inline-block w-8 h-8 rounded bg-indigo-100 dark:bg-indigo-900 animate-pulse" />
+                        ) : (
+                          adminStats?.totalUsers ?? '0'
+                        )}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono">registered</span>
+                    </div>
+                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-2">
+                      Full database user count scale.
+                    </span>
+                    <Users className="absolute right-4 bottom-4 w-12 h-12 text-indigo-500/10 dark:text-indigo-400/5 group-hover:scale-110 transition-transform" />
+                  </div>
+
+                  {/* Stat Card 2 - System Operators */}
+                  <div className="p-5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                     <span className="block text-xs font-bold text-blue-500 uppercase font-mono tracking-widest mb-1">
-                      System Operators
+                      Active Contributors
                     </span>
                     <span className="text-3xl font-black text-blue-901 dark:text-blue-400">
                       {new Set(contacts.map((c) => c.ownerId)).size}
                     </span>
-                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-1">
-                      Unique users who submitted contacts.
+                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-2">
+                      Unique developers submitting records.
                     </span>
+                    <UserPlus className="absolute right-4 bottom-4 w-12 h-12 text-blue-500/10 dark:text-blue-400/5 group-hover:scale-110 transition-transform" />
                   </div>
 
-                  {/* Stat Card 2 */}
-                  <div className="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/35">
+                  {/* Stat Card 3 - Zebra Records Active */}
+                  <div className="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/35 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                     <span className="block text-xs font-bold text-emerald-500 uppercase font-mono tracking-widest mb-1">
-                      Zebra Records Active
+                      Active Recruits
                     </span>
                     <span className="text-3xl font-black text-emerald-901 dark:text-emerald-400">
                       {contacts.filter((c) => c.active).length}
                     </span>
-                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-1">
-                      Contacts marked as active solvers.
+                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-2">
+                      Contacts marked as actively hiring.
                     </span>
+                    <Briefcase className="absolute right-4 bottom-4 w-12 h-12 text-emerald-500/10 dark:text-emerald-400/5 group-hover:scale-110 transition-transform" />
                   </div>
 
-                  {/* Stat Card 3 */}
-                  <div className="p-5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30">
+                  {/* Stat Card 4 - Total system events */}
+                  <div className="p-5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30 relative overflow-hidden group hover:shadow-md transition-all duration-300">
                     <span className="block text-xs font-bold text-purple-500 uppercase font-mono tracking-widest mb-1">
-                      Total system events
+                      Audit Log Streams
                     </span>
                     <span className="text-3xl font-black text-purple-901 dark:text-purple-400">
                       {activityLogs.length}
                     </span>
-                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-1">
-                      Mutations made in the database.
+                    <span className="block text-xs text-slate-400 dark:text-slate-500 mt-2">
+                      Recorded mutations and operations.
                     </span>
+                    <Share2 className="absolute right-4 bottom-4 w-12 h-12 text-purple-500/10 dark:text-purple-400/5 group-hover:scale-110 transition-transform" />
                   </div>
                 </div>
               </div>
+
+              {/* Company Ecosystem Stats Map */}
+              <CompanyTreemap contacts={contacts} />
 
               {/* Contributor List Grid */}
               <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6">
@@ -1876,6 +2115,118 @@ function MainApp() {
                       })}
                     </tbody>
                   </table>
+                </div>
+              </div>
+
+              {/* New User Registrations List (Past 7 Days) */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-850 dark:text-slate-100 font-sans tracking-tight flex items-center gap-2">
+                      <UserPlus className="w-5 h-5 text-emerald-500" />
+                      <span>New Registrations (Past 7 Days)</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                      Details of community members who created accounts within the past week
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 font-mono self-start sm:self-center">
+                    {adminStats?.recentUsers?.length ?? 0} signups
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  {isAdminStatsLoading ? (
+                    <div className="py-12 flex flex-col items-center justify-center space-y-3">
+                      <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-blue-600 animate-spin" />
+                      <p className="text-xs text-slate-400 font-mono">Fetching latest directories...</p>
+                    </div>
+                  ) : !adminStats || adminStats.recentUsers.length === 0 ? (
+                    <div className="py-10 text-center border border-dashed border-slate-200 dark:border-slate-850 rounded-2xl bg-slate-50/20 dark:bg-slate-900/5">
+                      <Calendar className="w-8 h-8 text-slate-350 dark:text-slate-605 mx-auto mb-2" />
+                      <h4 className="text-sm font-semibold text-slate-705 dark:text-slate-300">No Signups Found</h4>
+                      <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-xs mx-auto">
+                        No community members have registered accounts in the last 7 days.
+                      </p>
+                    </div>
+                  ) : (
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-50/80 dark:bg-slate-950/30 border-b border-slate-100 dark:border-slate-800 py-2 text-slate-400 font-bold uppercase tracking-wider font-mono">
+                          <th className="py-2.5 px-4">User</th>
+                          <th className="py-2.5 px-4">Email</th>
+                          <th className="py-2.5 px-4 text-center">Referral Code</th>
+                          <th className="py-2.5 px-4">Registration Date</th>
+                          <th className="py-2.5 px-4">Last Activity</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                        {adminStats.recentUsers.map((rUser) => {
+                          const dateVal = new Date(rUser.createdAt);
+                          const relativeString = (() => {
+                            const diff = Date.now() - dateVal.getTime();
+                            const diffDays = Math.floor(diff / (24 * 3600000));
+                            if (diffDays === 0) return 'Today';
+                            if (diffDays === 1) return 'Yesterday';
+                            return `${diffDays} days ago`;
+                          })();
+
+                          const formattedDate = dateVal.toLocaleDateString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          });
+
+                          const initials = rUser.name
+                            .split(' ')
+                            .map((n) => n[0])
+                            .join('')
+                            .toUpperCase()
+                            .substring(0, 2);
+
+                          const loginRelative = rUser.lastLogin 
+                            ? (() => {
+                                const loginDiff = Date.now() - new Date(rUser.lastLogin).getTime();
+                                if (loginDiff < 60000 * 5) return 'Just now';
+                                if (loginDiff < 3600000) return `${Math.floor(loginDiff / 60000)}m ago`;
+                                if (loginDiff < 86400000) return `${Math.floor(loginDiff / 3600000)}h ago`;
+                                return new Date(rUser.lastLogin).toLocaleDateString();
+                              })()
+                            : 'Never';
+
+                          return (
+                            <tr key={rUser.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition-colors">
+                              <td className="py-3 px-4 flex items-center gap-2.5">
+                                <div className="w-7 h-7 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center justify-center border border-blue-200/50 dark:border-blue-900/40">
+                                  {initials || '??'}
+                                </div>
+                                <span className="font-semibold text-slate-850 dark:text-slate-150">
+                                  {rUser.name}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">
+                                {rUser.email}
+                              </td>
+                              <td className="py-3 px-4 text-center font-mono font-medium text-indigo-600 dark:text-indigo-400 text-xs">
+                                <span className="bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded border border-indigo-100 dark:border-indigo-900/40">
+                                  {rUser.referralCode}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">
+                                <div>{formattedDate}</div>
+                                <div className="text-[10px] text-slate-400 dark:text-slate-500">({relativeString})</div>
+                              </td>
+                              <td className="py-3 px-4 text-xs font-mono">
+                                <span className={rUser.lastLogin ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-slate-400 dark:text-slate-500"}>
+                                  {loginRelative}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </div>
 
@@ -1998,6 +2349,7 @@ function MainApp() {
         selectedCount={selectedContactIds.size}
         onClearSelection={() => setSelectedContactIds(new Set())}
         onBulkDelete={() => setIsBulkDeleteConfirmOpen(true)}
+        onBulkToggleActive={handleBulkToggleActive}
         isAdmin={isAdmin}
       />
 
@@ -2007,6 +2359,15 @@ function MainApp() {
         onClose={() => setIsContactModalOpen(false)}
         onSave={handleSaveContact}
         contact={selectedContactForEdit}
+        existingCompanies={uniqueCompanies}
+      />
+
+      {/* Import Contacts Modal Dialog */}
+      <ImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImport={handleImportContacts}
+        isAdmin={isAdmin}
       />
 
       {/* Delete Item Warn Modal Dialog */}

@@ -6,6 +6,18 @@ const router = express.Router();
 
 router.get("/", authenticateToken, async (req: AuthRequest, res) => {
   try {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    // Delete logs older than 7 days
+    await prisma.activityLog.deleteMany({
+      where: {
+        timestamp: {
+          lt: sevenDaysAgo,
+        },
+      },
+    });
+
     const logs = await prisma.activityLog.findMany({
       orderBy: { timestamp: "desc" }
     });

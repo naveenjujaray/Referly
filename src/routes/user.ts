@@ -5,6 +5,79 @@ import { authenticateToken, AuthRequest } from "../middleware/auth";
 
 const router = express.Router();
 
+router.get("/admin-stats", authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user || req.user.email !== "naveenjujarayjob@gmail.com") {
+      return res.status(403).json({ error: "Access denied: Administrator privileges required" });
+    }
+
+    // 1. Total number of users
+    const totalUsers = await prisma.user.count();
+
+    // 2. New users in past 7 days (including date comparison)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
+    const recentUsers = await prisma.user.findMany({
+      where: {
+        createdAt: {
+          gte: sevenDaysAgo,
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        referralCode: true,
+        createdAt: true,
+        lastLogin: true,
+      },
+    });
+
+    // 3. Signup statistics for the past 7 days grouped by date
+    const signupHistory: { date: string; count: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateString = d.toISOString().split("T")[0];
+      signupHistory.push({ date: dateString, count: 0 });
+    }
+
+    // Now count signups per day
+    const allUsersLast7Days = await prisma.user.findMany({
+      where: {
+        createdAt: {
+          gte: sevenDaysAgo,
+        },
+      },
+      select: {
+        createdAt: true,
+      },
+    });
+
+    allUsersLast7Days.forEach((u) => {
+      const dateStr = u.createdAt.toISOString().split("T")[0];
+      const found = signupHistory.find((item) => item.date === dateStr);
+      if (found) {
+        found.count += 1;
+      }
+    });
+
+    res.json({
+      totalUsers,
+      recentUsers,
+      signupHistory,
+    });
+  } catch (error) {
+    console.error("Admin stats error:", error);
+    res.status(500).json({ error: "Failed to fetch admin stats" });
+  }
+});
+
 router.delete("/delete-account", authenticateToken, async (req: AuthRequest, res) => {
   try {
     if (!req.user) {

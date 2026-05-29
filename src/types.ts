@@ -22,7 +22,7 @@ export interface ActivityLog {
   contactId?: string;
   contactName: string;
   company: string;
-  action: 'created' | 'updated' | 'deleted' | 'bulk_deleted' | 'thumbs_up' | 'thumbs_down';
+  action: 'created' | 'updated' | 'deleted' | 'bulk_deleted' | 'bulk_updated' | 'thumbs_up' | 'thumbs_down';
   userId: string;
   userName: string;
   timestamp: any; // Firestore Timestamp

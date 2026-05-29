@@ -103,9 +103,24 @@ export const doc = (dbInstance: any, collPath: string, id: string) => {
 export const serverTimestamp = () => new Date();
 
 export const writeBatch = (dbInstance: any) => {
+  const operations: { type: 'delete' | 'update', ref: string, data?: any }[] = [];
   return {
-    delete: (ref: any) => {},
-    commit: async () => {}
+    delete: (ref: any) => {
+      operations.push({ type: 'delete', ref });
+    },
+    update: (ref: any, data: any) => {
+      operations.push({ type: 'update', ref, data });
+    },
+    commit: async () => {
+      // Execute sequentially as simplistic mock
+      for (const op of operations) {
+        if (op.type === 'delete') {
+          await deleteDoc(op.ref);
+        } else if (op.type === 'update') {
+          await updateDoc(op.ref, op.data);
+        }
+      }
+    }
   };
 };
 

@@ -10,6 +10,7 @@ interface ContactModalProps {
   onClose: () => void;
   onSave: (contactData: any) => Promise<void>;
   contact?: Contact | null; // If valid, we are in Edit Mode
+  existingCompanies?: string[];
 }
 
 export const ContactModal: React.FC<ContactModalProps> = ({
@@ -17,6 +18,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   onClose,
   onSave,
   contact = null,
+  existingCompanies = [],
 }) => {
   const { showToast } = useToast();
 
@@ -38,9 +40,50 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(false);
 
-  // Initialize form fields when contact opens/changes
+  // Suggestions states
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionRef = useRef<HTMLDivElement>(null);
+
+  const storageKey = contact 
+    ? `contact_form_draft_edit_${contact.id}` 
+    : 'contact_form_draft_create';
+
+  const hasInitializedRef = useRef(false);
+
+  const handleClose = useCallback(() => {
+    sessionStorage.removeItem(storageKey);
+    onClose();
+  }, [onClose, storageKey]);
+
+  // Initialize form fields when contact opens/changes or restore draft
   useEffect(() => {
-    if (contact) {
+    if (!isOpen) {
+      hasInitializedRef.current = false;
+      return;
+    }
+
+    const savedDraftStr = sessionStorage.getItem(storageKey);
+    let draft: any = null;
+    if (savedDraftStr) {
+      try {
+        draft = JSON.parse(savedDraftStr);
+      } catch (e) {
+        console.error('Failed to parse draft', e);
+      }
+    }
+
+    if (draft) {
+      setCompany(draft.company ?? '');
+      setName(draft.name ?? '');
+      setFullName(draft.fullName ?? '');
+      setEmail(draft.email ?? '');
+      setPhoneCode(draft.phoneCode ?? '+91');
+      setPhoneNumber(draft.phoneNumber ?? '');
+      setLinkedin(draft.linkedin ?? '');
+      setLinkedinVerified(!!draft.linkedinVerified);
+      setActive(draft.active !== false);
+    } else if (contact) {
       setCompany(contact.company || '');
       setName(contact.name || '');
       setFullName(contact.fullName || '');
@@ -76,18 +119,62 @@ export const ContactModal: React.FC<ContactModalProps> = ({
     setErrors({});
     setTouched({});
     setShake(false);
-  }, [contact, isOpen]);
+
+    hasInitializedRef.current = true;
+  }, [contact, isOpen, storageKey]);
+
+  // Auto-save form draft updates to sessionStorage
+  useEffect(() => {
+    if (!isOpen || !hasInitializedRef.current) return;
+
+    const draft = {
+      company,
+      name,
+      fullName,
+      email,
+      phoneNumber,
+      phoneCode,
+      linkedin,
+      linkedinVerified,
+      active
+    };
+
+    sessionStorage.setItem(storageKey, JSON.stringify(draft));
+  }, [
+    isOpen,
+    storageKey,
+    company,
+    name,
+    fullName,
+    email,
+    phoneNumber,
+    phoneCode,
+    linkedin,
+    linkedinVerified,
+    active
+  ]);
 
   // Handle escape to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, handleClose]);
+
+  // Handle click outside for suggestions
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Validation functions
   const validateField = useCallback((field: string, val: string): string => {
@@ -161,6 +248,25 @@ export const ContactModal: React.FC<ContactModalProps> = ({
     const val = e.target.value;
     setCompany(val);
     if (touched['company']) runValidation('company', val);
+
+    if (val.trim()) {
+      const filtered = existingCompanies.filter(c => 
+        c.toLowerCase().includes(val.toLowerCase()) && 
+        c.toLowerCase() !== val.trim().toLowerCase()
+      ).slice(0, 5);
+      setSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    } else {
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const handleSelectSuggestion = (suggestion: string) => {
+    setCompany(suggestion);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    runValidation('company', suggestion);
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -286,7 +392,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
     try {
       await onSave(payload);
-      onClose();
+      handleClose();
     } catch (err: any) {
       showToast('error', 'Sync failed. Unable to write contact.');
     }
@@ -301,7 +407,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleClose}
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-[4px] transition-all"
             id="contact-modal-backdrop"
           />
@@ -336,7 +442,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                 </p>
               </div>
               <button
-                onClick={onClose}
+                onClick={handleClose}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-100 dark:hover:border-slate-700"
                 id="modal-close-icon-btn"
               >
@@ -359,6 +465,18 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                       placeholder="e.g. Google"
                       value={company}
                       onChange={handleCompanyChange}
+                      onFocus={() => {
+                        if (company.trim()) {
+                          const filtered = existingCompanies.filter(c => 
+                            c.toLowerCase().includes(company.toLowerCase()) && 
+                            c.toLowerCase() !== company.trim().toLowerCase()
+                          ).slice(0, 5);
+                          if (filtered.length > 0) {
+                            setSuggestions(filtered);
+                            setShowSuggestions(true);
+                          }
+                        }
+                      }}
                       onBlur={() => handleBlur('company', company)}
                       className={`w-full h-[44px] px-3.5 rounded-xl border font-sans text-sm outline-none transition-all ${
                         touched['company'] && errors.company
@@ -368,10 +486,38 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                           : 'border-slate-200 dark:border-slate-700 focus:border-[#2563eb] dark:focus:border-[#2563eb] dark:bg-slate-900/50 dark:text-slate-100'
                       }`}
                       id="input-company"
+                      autoComplete="off"
                     />
                     {touched['company'] && !errors.company && company.trim() && (
                       <Check className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-emerald-500" />
                     )}
+
+                    {/* Suggestions Dropdown */}
+                    <AnimatePresence>
+                      {showSuggestions && suggestions.length > 0 && (
+                        <motion.div
+                          ref={suggestionRef}
+                          initial={{ opacity: 0, y: -5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -5 }}
+                          className="absolute z-60 left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden"
+                        >
+                          <div className="py-1">
+                            {suggestions.map((suggestion, index) => (
+                              <button
+                                key={index}
+                                type="button"
+                                onClick={() => handleSelectSuggestion(suggestion)}
+                                className="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center justify-between group"
+                              >
+                                <span className="text-slate-700 dark:text-slate-200">{suggestion}</span>
+                                <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity uppercase font-bold tracking-tight">Existing</span>
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                   {touched['company'] && errors.company && (
                     <span className="text-xs text-red-500 mt-1 pl-1" id="error-company">
@@ -619,7 +765,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               <div className="flex flex-col md:flex-row gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/80 justify-end">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-650 text-slate-700 dark:text-slate-200 font-medium text-sm rounded-xl transition-all active:scale-98 cursor-pointer text-center"
                   id="modal-cancel-btn"
                 >

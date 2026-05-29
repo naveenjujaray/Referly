@@ -135,6 +135,8 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
         return 'bg-red-50 text-red-700 border-red-205 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20';
       case 'bulk_deleted':
         return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/20';
+      case 'bulk_updated':
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20';
       case 'thumbs_up':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20';
       case 'thumbs_down':
