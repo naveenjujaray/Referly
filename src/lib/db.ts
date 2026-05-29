@@ -103,13 +103,16 @@ export const doc = (dbInstance: any, collPath: string, id: string) => {
 export const serverTimestamp = () => new Date();
 
 export const writeBatch = (dbInstance: any) => {
-  const operations: { type: 'delete' | 'update', ref: string, data?: any }[] = [];
+  const operations: { type: 'delete' | 'update' | 'add', ref: string, data?: any }[] = [];
   return {
     delete: (ref: any) => {
       operations.push({ type: 'delete', ref });
     },
     update: (ref: any, data: any) => {
       operations.push({ type: 'update', ref, data });
+    },
+    add: (collPath: string, data: any) => {
+      operations.push({ type: 'add', ref: collPath, data });
     },
     commit: async () => {
       // Execute sequentially as simplistic mock
@@ -118,6 +121,8 @@ export const writeBatch = (dbInstance: any) => {
           await deleteDoc(op.ref);
         } else if (op.type === 'update') {
           await updateDoc(op.ref, op.data);
+        } else if (op.type === 'add') {
+          await addDoc(op.ref, op.data);
         }
       }
     }

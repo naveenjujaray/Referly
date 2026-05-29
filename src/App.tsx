@@ -1000,7 +1000,7 @@ function MainApp() {
     setIsContactModalOpen(true);
   };
 
-  // Handle bulk importing contacts
+  // Handle bulk importing contacts with duplicate detection
   const handleImportContacts = async (importedPayloads: any[]) => {
     if (!user) {
       showToast('error', 'Please log in to import contacts.');
@@ -1008,27 +1008,75 @@ function MainApp() {
     }
 
     const originalList = [...contacts];
-    
-    // Create optimistic contact items
-    const optimisticContacts: Contact[] = importedPayloads.map((payload) => {
-      const tempId = Math.random().toString(36).substring(2, 9) + Date.now().toString(36).substring(4);
-      return {
-        id: tempId,
-        ...payload,
-        ownerId: user.email || '',
-        createdBy: user.displayName || 'Active Member',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
+    const contactsToUpdate: { id: string, data: any }[] = [];
+    const contactsToAdd: any[] = [];
+    let skippedIdenticalCount = 0;
+
+    // Use a local copy of contacts to track changes during processing of the imported list
+    // (to handle duplicates within the imported list itself)
+    let currentPool = [...contacts];
+
+    importedPayloads.forEach(payload => {
+      const email = (payload.email || '').toLowerCase().trim();
+      const phone = (payload.phone || '').trim();
+      const company = (payload.company || '').trim();
+
+      // Find existing match in current pool
+      const existingIdx = currentPool.findIndex(c => 
+        (c.email && c.email.toLowerCase().trim() === email) || 
+        (c.phone && c.phone.trim() === phone && phone !== '')
+      );
+
+      if (existingIdx !== -1) {
+        const existing = currentPool[existingIdx];
+        if (existing.company.trim().toLowerCase() === company.toLowerCase()) {
+          // Identical match (Email/Phone + Company) - Skip this one
+          skippedIdenticalCount++;
+        } else {
+          // Match found but company is different - Update existing
+          const updatedContact = { 
+            ...existing, 
+            ...payload, 
+            updatedAt: new Date() 
+          };
+          currentPool[existingIdx] = updatedContact;
+          
+          // Track for DB update
+          const updateIdx = contactsToUpdate.findIndex(u => u.id === existing.id);
+          if (updateIdx !== -1) {
+            contactsToUpdate[updateIdx].data = { ...payload, updatedAt: new Date() };
+          } else {
+            contactsToUpdate.push({
+              id: existing.id,
+              data: { ...payload, updatedAt: new Date() }
+            });
+          }
+        }
+      } else {
+        // No match - Add as new
+        const tempId = Math.random().toString(36).substring(2, 9) + Date.now().toString(36).substring(4);
+        const newContact = {
+          id: tempId,
+          ...payload,
+          ownerId: user.email || '',
+          createdBy: user.displayName || 'Active Member',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        currentPool.push(newContact);
+        contactsToAdd.push(payload);
+      }
     });
 
-    // Optimistically prepend to contacts
-    setContacts((prev) => [...optimisticContacts, ...prev]);
+    // Optimistically update contacts state
+    setContacts(currentPool);
 
     try {
-      // Loop to write to database
-      const promises = importedPayloads.map(async (payload) => {
-        return addDoc(collection(db, 'contacts'), {
+      const batch = writeBatch(db);
+
+      // Add new ones
+      contactsToAdd.forEach(payload => {
+        batch.add(collection(db, 'contacts'), {
           ...payload,
           ownerId: user.email,
           createdBy: user.displayName || 'Active Member',
@@ -1037,15 +1085,33 @@ function MainApp() {
         });
       });
 
-      await Promise.all(promises);
+      // Update existing ones
+      contactsToUpdate.forEach(item => {
+        batch.update(doc(db, 'contacts', item.id), {
+          ...item.data,
+          updatedAt: serverTimestamp()
+        });
+      });
 
-      // Create a single bulk activity log for this import
-      await createActivityLog("Bulk Import", `${importedPayloads.length} recruited personnel`, 'created');
+      await batch.commit();
 
-      showToast('success', `Successfully imported ${importedPayloads.length} directory contacts!`);
+      // Create activity logs
+      const totalProcessed = contactsToAdd.length + contactsToUpdate.length;
+      if (totalProcessed > 0) {
+        await createActivityLog(
+          "Bulk Import", 
+          `${contactsToAdd.length} added, ${contactsToUpdate.length} updated (${skippedIdenticalCount} skipped duplicates)`, 
+          'bulk_updated'
+        );
+      }
+
+      showToast(
+        'success', 
+        `Import complete: ${contactsToAdd.length} new, ${contactsToUpdate.length} updated. ${skippedIdenticalCount} redundant entries skipped.`
+      );
     } catch (error) {
       setContacts(originalList); // Rollback
-      showToast('error', 'Import synchronization failed. Reverting bulk changes.');
+      showToast('error', 'Import synchronization failed. Reverting changes.');
       console.error(error);
     }
   };
