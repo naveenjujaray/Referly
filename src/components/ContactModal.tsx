@@ -432,7 +432,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
             id="contact-modal-body"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-4 mb-6">
+            <div className="flex items-center justify-between border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] bg-slate-50 dark:bg-[#0A1224] p-5 rounded-2xl mb-6 shadow-sm">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-sans tracking-tight" id="modal-title">
                   {contact ? 'Modify Member Dossier' : 'Add New Contact'}
@@ -443,7 +443,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               </div>
               <button
                 onClick={handleClose}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-100 dark:hover:border-slate-700"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10 dark:bg-[#0D1730] bg-white shadow-sm hover:scale-105 active:scale-95"
                 id="modal-close-icon-btn"
               >
                 <X className="w-5 h-5" />
@@ -762,18 +762,18 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col md:flex-row gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/80 justify-end">
+              <div className="flex flex-col md:flex-row gap-3 pt-4 mt-6 border-t border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] justify-end">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-650 text-slate-700 dark:text-slate-200 font-medium text-sm rounded-xl transition-all active:scale-98 cursor-pointer text-center"
+                  className="px-5 py-2.5 bg-white dark:bg-[#0D1730] hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 font-semibold text-sm rounded-xl transition-all active:scale-98 cursor-pointer text-center border border-slate-200 dark:border-[rgba(255,255,255,0.06)] shadow-sm"
                   id="modal-cancel-btn"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-[#2563eb] hover:bg-[#1e3a5f] text-white font-medium text-sm rounded-xl transition-all shadow-md active:scale-98 cursor-pointer text-center"
+                  className="px-6 py-2.5 bg-[#2563eb] hover:bg-[#1e3a5f] text-white font-medium text-sm rounded-xl transition-all shadow-md active:scale-98 cursor-pointer text-center border border-transparent shadow-sm"
                   id="modal-submit-btn"
                 >
                   {contact ? 'Update Contact' : 'Save Contact'}

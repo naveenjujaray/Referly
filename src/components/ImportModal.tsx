@@ -393,26 +393,26 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           className="relative bg-white dark:bg-transparent dark:premium-glass-card backdrop-blur-xl rounded-[28px] shadow-2xl border border-slate-100 dark:border-white/5 w-full max-w-2xl overflow-hidden z-10 text-slate-900 dark:text-slate-100"
         >
           {/* Header */}
-          <div className="px-6 py-5 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
+          <div className="flex items-center justify-between border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] bg-slate-50 dark:bg-[#0A1224] p-5 mx-6 mt-6 rounded-2xl mb-6 shadow-sm">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                <FileSpreadsheet className="w-5.5 h-5.5" />
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-[#2563eb] dark:text-blue-400 shadow-sm">
+                <FileSpreadsheet className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold font-sans tracking-tight">Import Directory Contacts</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Add bulk cards using spreadsheets</p>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-sans tracking-tight">Import Directory Contacts</h2>
+                <p className="text-xs text-slate-400 dark:text-slate-500 font-mono uppercase tracking-wider mt-1">Add bulk cards using spreadsheets</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10 dark:bg-[#0D1730] bg-white shadow-sm hover:scale-105 active:scale-95"
               title="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="p-6 overflow-y-auto max-h-[70vh] space-y-6">
+          <div className="px-6 pb-6 overflow-y-auto max-h-[70vh] space-y-6">
             {importStep === 'upload' && (
               <>
             {/* Drag-and-drop file uploader area */}
@@ -443,7 +443,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
                     ) : (
                       <>
-                        <div className="w-12 h-12 rounded-full bg-slate-50 dark:bg-slate-850 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-4 shadow-xs">
+                        <div className="w-12 h-12 rounded-full bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-4 shadow-xs">
                           <Upload className="w-6 h-6" />
                         </div>
                         <p className="text-sm font-semibold mb-1">
@@ -475,11 +475,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     <span>How to format your spreadsheet headings</span>
                   </div>
                   
-                  <div className="border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+                  <div className="border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] bg-white dark:bg-[#050A15] rounded-xl overflow-hidden shadow-xs">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 dark:bg-slate-850 border-b border-slate-150 dark:border-slate-800 text-slate-500 dark:text-slate-450 font-medium">
+                          <tr className="bg-slate-50 dark:bg-[#0A1224] border-b border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                             <th className="py-2.5 px-3">Name *</th>
                             <th className="py-2.5 px-3">Full Name *</th>
                             <th className="py-2.5 px-3">Company *</th>
@@ -489,15 +489,15 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                             <th className="py-2.5 px-3">Active</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
-                          <tr>
-                            <td className="py-2 px-3 font-semibold text-blue-600 dark:text-blue-400">John</td>
-                            <td className="py-2 px-3">John Doe</td>
-                            <td className="py-2 px-3">Google</td>
-                            <td className="py-2 px-3">john.doe@google.com</td>
-                            <td className="py-2 px-3 text-slate-400">9876543210</td>
-                            <td className="py-2 px-3 text-slate-450 truncate max-w-[120px]">https://linkedin.com/...</td>
-                            <td className="py-2 px-3 text-emerald-600">TRUE</td>
+                        <tbody className="divide-y divide-slate-100 dark:divide-[rgba(255,255,255,0.06)] text-slate-600 dark:text-slate-300">
+                          <tr className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
+                            <td className="py-2.5 px-3 font-semibold text-[#2563eb] dark:text-blue-400">John</td>
+                            <td className="py-2.5 px-3 font-medium">John Doe</td>
+                            <td className="py-2.5 px-3 font-medium">Google</td>
+                            <td className="py-2.5 px-3 font-medium">john.doe@google.com</td>
+                            <td className="py-2.5 px-3 text-slate-400 dark:text-slate-500 font-mono">9876543210</td>
+                            <td className="py-2.5 px-3 text-slate-400 dark:text-slate-500 truncate max-w-[120px]">https://linkedin.com/...</td>
+                            <td className="py-2.5 px-3 text-emerald-600 font-medium">TRUE</td>
                           </tr>
                         </tbody>
                       </table>
@@ -565,7 +565,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             {importStep === 'preview' && (
               <>
                   {/* File Loaded/Parsed Status Widget */}
-                  <div className="bg-slate-50 dark:bg-slate-850/60 rounded-2xl border border-slate-100 dark:border-slate-800 p-5 space-y-4">
+                  <div className="bg-slate-50 dark:bg-[#0A1224] rounded-2xl border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] p-5 space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
@@ -617,43 +617,36 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               </>
             )}
           </div>
-
           {/* Action buttons footer */}
-          <div className="px-6 py-4 bg-slate-50 dark:bg-slate-850/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
-            <button
-              onClick={onClose}
-              disabled={isImporting}
-              className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            
-            {importStep === 'mapping' && (
-              <button
-                onClick={processMappedData}
-                className="px-4.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-              >
-                Confirm Mapping
-              </button>
-            )}
+          {importStep !== 'upload' && (
+            <div className="px-6 py-4 border-t border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] flex items-center justify-end gap-3">
+              {importStep === 'mapping' && (
+                <button
+                  onClick={processMappedData}
+                  className="px-6 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#1e3a5f] text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer border border-transparent shadow-sm"
+                >
+                  Confirm Mapping
+                </button>
+              )}
 
-            {importStep === 'preview' && (
-              <button
-                onClick={handleConfirmImport}
-                disabled={parsedContacts.length === 0 || isImporting}
-                className="px-4.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-              >
-                {isImporting ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Importing...</span>
-                  </>
-                ) : (
-                  <span>Import {parsedContacts.length > 0 ? `${parsedContacts.length} ` : ''}Contacts</span>
-                )}
-              </button>
-            )}
-          </div>
+              {importStep === 'preview' && (
+                <button
+                  onClick={handleConfirmImport}
+                  disabled={parsedContacts.length === 0 || isImporting}
+                  className="px-6 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#1e3a5f] disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer border border-transparent"
+                >
+                  {isImporting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Importing...</span>
+                    </>
+                  ) : (
+                    <span>Import {parsedContacts.length > 0 ? `${parsedContacts.length} ` : ''}Contacts</span>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Interactive Pop-up / Overlay for Inspecting Specific Failed Row */}
           <AnimatePresence>
@@ -665,7 +658,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setSelectedErrorRow(null)}
-                  className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs cursor-pointer"
+                  className="absolute inset-0 bg-slate-900/70 backdrop-blur-xs cursor-pointer"
                 />
 
                 {/* Inspector card body */}
@@ -674,11 +667,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.92, y: 12 }}
                   transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                  className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md overflow-hidden z-20 text-slate-900 dark:text-slate-100 animate-slide-in"
+                  className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] w-full max-w-md overflow-hidden z-20 text-slate-900 dark:text-slate-100 animate-slide-in"
                 >
-                  <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850/50">
+                  <div className="px-5 py-4 border-b border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] flex items-center justify-between bg-slate-50 dark:bg-[#0A1224]">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-500">
+                      <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-500">
                         <AlertCircle className="w-4.5 h-4.5" />
                       </div>
                       <div>
@@ -692,7 +685,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                     <button
                       onClick={() => setSelectedErrorRow(null)}
-                      className="p-1 rounded-lg text-slate-400 hover:bg-slate-150 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="p-1 rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -700,7 +693,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
 
                   <div className="p-5 space-y-4 max-h-[320px] overflow-y-auto">
                     {/* Error Banner inside the inspector popup */}
-                    <div className="p-3.5 bg-rose-500/10 border border-rose-100 dark:border-rose-850/50 rounded-xl text-rose-600 dark:text-rose-450 space-y-1">
+                    <div className="p-3.5 bg-rose-500/10 border border-rose-200 dark:border-rose-900/50 rounded-xl text-rose-600 dark:text-rose-400 space-y-1">
                       <span className="text-[9px] font-mono uppercase tracking-widest font-extrabold text-rose-500 block">
                         Reason for skipped entry
                       </span>
@@ -726,7 +719,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                             <div 
                               key={headerKey}
                               className={`px-3.5 py-2.5 flex items-center justify-between font-medium ${
-                                isWarningHeader ? 'bg-rose-500/5 dark:bg-rose-950/10' : ''
+                                isWarningHeader ? 'bg-rose-500/5 dark:bg-rose-500/10' : ''
                               }`}
                             >
                               <div className="flex items-center gap-1.5">
@@ -737,7 +730,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                               </div>
                               <span className={`font-semibold max-w-[200px] truncate ${
                                 strVal 
-                                  ? 'text-slate-800 dark:text-slate-150' 
+                                  ? 'text-slate-800 dark:text-slate-200' 
                                   : 'text-rose-500/60 font-medium italic text-[11px]'
                               }`}>
                                 {strVal || '[Blank field value]'}
@@ -749,11 +742,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-850/40 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                  <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0A1224] border-t border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] flex justify-end">
                     <button
                       type="button"
                       onClick={() => setSelectedErrorRow(null)}
-                      className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1e3a5f] text-white font-semibold text-xs transition-colors cursor-pointer shadow-sm"
                     >
                       Close Report
                     </button>

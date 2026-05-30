@@ -365,7 +365,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({ token, showToast
               <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500/20 via-blue-400 to-blue-500/20" />
 
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-4 mb-6">
+              <div className="flex items-center justify-between border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] bg-slate-50 dark:bg-[#0A1224] p-5 rounded-2xl mb-6 shadow-sm">
                 <div>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-slate-105 font-sans tracking-tight">
                     User Control Center
@@ -376,7 +376,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({ token, showToast
                 </div>
                 <button
                   onClick={() => setSelectedUser(null)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-100 dark:hover:border-slate-700/60"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer p-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10 dark:bg-[#0D1730] bg-white shadow-sm hover:scale-105 active:scale-95"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -494,11 +494,11 @@ export const UserManagement: React.FC<UserManagementProps> = ({ token, showToast
                 </div>
 
                 {/* Close modal controls */}
-                <div className="flex gap-3 pt-4 border-t border-slate-150 dark:border-white/10 justify-end">
+                <div className="flex gap-3 pt-4 mt-6 border-t border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] justify-end">
                   <button
                     type="button"
                     onClick={() => setSelectedUser(null)}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-semibold text-sm rounded-xl transition-all active:scale-98 cursor-pointer border border-slate-200 dark:border-white/5 shadow-xs"
+                    className="w-full sm:w-auto px-6 py-2.5 bg-white dark:bg-[#0D1730] hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 font-semibold text-sm rounded-xl transition-all active:scale-98 cursor-pointer border border-slate-200 dark:border-[rgba(255,255,255,0.06)] shadow-sm"
                   >
                     Close User Controls
                   </button>

@@ -332,7 +332,22 @@ function MainApp() {
       (snapshot) => {
         const list: Contact[] = [];
         snapshot.forEach((docSnap) => {
-          list.push({ id: docSnap.id, ...docSnap.data() } as Contact);
+          const data = { id: docSnap.id, ...docSnap.data() } as Contact;
+          
+          // Dynamic Staleness Check: 
+          // If downvotes > upvotes and the contact is older than 6 months, mark as inactive
+          const downCount = data.thumbsDownCount || 0;
+          const upCount = data.thumbsUpCount || 0;
+          if (downCount > upCount && data.createdAt) {
+            const createdAtDate = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
+            const sixMonthsAgo = new Date();
+            sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+            if (createdAtDate < sixMonthsAgo) {
+              data.active = false; // Intentionally override dynamic state
+            }
+          }
+
+          list.push(data);
         });
         setContacts(list);
         setIsDataLoading(false);

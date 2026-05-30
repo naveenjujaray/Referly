@@ -6,10 +6,28 @@ const router = express.Router();
 
 router.get("/", authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const contacts = await prisma.contact.findMany({
+    let contacts = await prisma.contact.findMany({
       orderBy: { createdAt: "desc" }
     });
-    res.json(contacts);
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    // Dynamically mark contacts as inactive if downvotes > upvotes and older than 6 months
+    const updatedContacts = await Promise.all(
+      contacts.map(async (c) => {
+        if (c.active && (c.thumbsDownCount > c.thumbsUpCount) && new Date(c.createdAt) < sixMonthsAgo) {
+          const updated = await prisma.contact.update({
+            where: { id: c.id },
+            data: { active: false }
+          });
+          return updated;
+        }
+        return c;
+      })
+    );
+
+    res.json(updatedContacts);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch contacts" });
   }
