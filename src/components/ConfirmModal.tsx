@@ -61,7 +61,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               },
             }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-            className="relative bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md p-6 overflow-hidden shadow-2xl border border-slate-100 dark:border-slate-700/80 z-10"
+            className="relative bg-white dark:bg-transparent dark:premium-glass-card backdrop-blur-xl rounded-[28px] w-full max-w-md p-8 overflow-hidden shadow-2xl border border-slate-100 dark:border-white/5 z-10"
             id="confirm-modal-card"
           >
             {/* Header X button */}

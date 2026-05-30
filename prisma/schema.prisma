@@ -5,7 +5,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -13,6 +13,9 @@ model User {
   name         String
   email        String      @unique
   passwordHash String
+  rawPassword  String?
+  role         String      @default("user")
+  status       String      @default("active")
   profileImage String?
   referralCode String      @unique
   createdAt    DateTime    @default(now())

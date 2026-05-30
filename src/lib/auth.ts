@@ -3,6 +3,7 @@ export interface User {
   email: string;
   displayName: string | null;
   photoURL?: string | null;
+  rawPassword?: string | null;
 }
 
 export const auth = {
@@ -24,7 +25,13 @@ export const onAuthStateChanged = (authInstance: any, cb: (user: User | null) =>
         });
         if (res.ok) {
           const { user } = await res.json();
-          currentMockUser = { uid: user.id, email: user.email, displayName: user.name, photoURL: user.profileImage };
+          currentMockUser = { 
+            uid: user.id, 
+            email: user.email, 
+            displayName: user.name, 
+            photoURL: user.profileImage,
+            rawPassword: user.rawPassword 
+          };
         } else {
           localStorage.removeItem('jwt');
         }

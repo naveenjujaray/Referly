@@ -22,6 +22,11 @@ export async function createExpressApp() {
     res.json({ status: "ok" });
   });
 
+  // Catch-all for unmatched api routes
+  app.all("/api/*", (req, res) => {
+    res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+  });
+
   // Serve static files ONLY if not on Vercel
   // Vercel handles static routing automatically
   if (process.env.NODE_ENV !== "production") {

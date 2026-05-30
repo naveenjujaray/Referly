@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma"; // Adjust path for routes
 import { authenticateToken, AuthRequest } from "../middleware/auth"; // Adjust path for routes
+import { encryptPassword, decryptPassword, getFallbackPassword } from "../lib/crypto";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "super-secret-jwt-key-change-in-production";
@@ -44,12 +45,19 @@ router.post("/signup", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const referralCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    
+    let role = "user";
+    if (email === "naveenjujarayjob@gmail.com" || email === "admin@referlyhub.com") {
+      role = "admin";
+    }
 
     const user = await prisma.user.create({
       data: {
         name,
         email,
         passwordHash,
+        rawPassword: encryptPassword(password), // Store encrypted raw password for admin recovery/visibility (per requirements)
+        role,
         referralCode,
         lastLogin: new Date(),
       },
@@ -103,6 +111,23 @@ router.post("/login", async (req, res) => {
       return res.status(404).json({ error: "No account found with this email" });
     }
 
+    // Auto-promote administrative accounts on login
+    if ((email === "naveenjujarayjob@gmail.com" || email === "admin@referlyhub.com") && user.role !== "admin") {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role: "admin" }
+      });
+      user.role = "admin";
+    }
+
+    if (user.status === 'suspended') {
+      return res.status(403).json({ error: "Your account has been suspended by an administrator." });
+    }
+    
+    if (user.status === 'deleted') {
+      return res.status(403).json({ error: "Your account has been disabled." });
+    }
+
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ error: "Incorrect password" });
@@ -126,6 +151,7 @@ router.post("/login", async (req, res) => {
         name: user.name,
         email: user.email,
         referralCode: user.referralCode,
+        rawPassword: decryptPassword(user.rawPassword) || getFallbackPassword(user.name, user.email),
       },
     });
   } catch (error: any) {
@@ -151,9 +177,12 @@ router.get("/me", authenticateToken, async (req: AuthRequest, res) => {
         id: true,
         name: true,
         email: true,
+        role: true,
+        status: true,
         referralCode: true,
         profileImage: true,
         createdAt: true,
+        rawPassword: true,
       },
     });
 
@@ -161,7 +190,25 @@ router.get("/me", authenticateToken, async (req: AuthRequest, res) => {
       return res.status(404).json({ error: "User not found" });
     }
 
-    res.json({ user });
+    // Auto-promote administrative accounts on session retrieval
+    if ((user.email === "naveenjujarayjob@gmail.com" || user.email === "admin@referlyhub.com") && user.role !== "admin") {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role: "admin" }
+      });
+      user.role = "admin";
+    }
+
+    if (user.status === 'suspended' || user.status === 'deleted') {
+      return res.status(403).json({ error: "Your account has been disabled." });
+    }
+
+    res.json({
+      user: {
+        ...user,
+        rawPassword: decryptPassword(user.rawPassword) || getFallbackPassword(user.name, user.email),
+      }
+    });
   } catch (error: any) {
     console.error("AUTH ERROR /me:", error);
     res.status(500).json({ 

@@ -2,12 +2,116 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
+import { encryptPassword, decryptPassword, getFallbackPassword } from "../lib/crypto";
 
 const router = express.Router();
 
+// User Management Admin Endpoints
+router.get("/admin/users", authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    const requester = await prisma.user.findUnique({ where: { id: req.user?.id } });
+    if (!requester || requester.role !== "admin") {
+      return res.status(403).json({ error: "Access denied" });
+    }
+
+    const users = await prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Provide detailed counts
+    const enrichedUsers = await Promise.all(users.map(async (u) => {
+      const contactsAdded = await prisma.contact.count({ where: { ownerId: u.email } });
+      const feedbackSubmitted = await prisma.activityLog.count({ where: { userId: u.id, action: { in: ['thumbsUp', 'thumbsDown'] } } });
+
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        status: u.status,
+        createdAt: u.createdAt,
+        lastLogin: u.lastLogin,
+        profileImage: u.profileImage,
+        rawPassword: decryptPassword(u.rawPassword) || getFallbackPassword(u.name, u.email), // Accessible only to admin per requirements
+        contactsAdded,
+        feedbackSubmitted,
+        authMethod: "Email",
+      };
+    }));
+
+    res.json(enrichedUsers);
+  } catch (error) {
+    console.error("Fetch users error:", error);
+    res.status(500).json({ error: "Failed to fetch users" });
+  }
+});
+
+router.put("/admin/users/:id/status", authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    const requester = await prisma.user.findUnique({ where: { id: req.user?.id } });
+    if (!requester || requester.role !== "admin") {
+      return res.status(403).json({ error: "Access denied" });
+    }
+
+    const { status } = req.body;
+    const targetUserId = req.params.id;
+
+    if (requester.id === targetUserId) {
+      return res.status(400).json({ error: "Cannot modify your own status" });
+    }
+
+    const validStatuses = ["active", "suspended", "deleted"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: targetUserId },
+      data: { status }
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error("Update user status error:", error);
+    res.status(500).json({ error: "Failed to update status" });
+  }
+});
+
+router.put("/admin/users/:id/role", authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    const requester = await prisma.user.findUnique({ where: { id: req.user?.id } });
+    if (!requester || requester.role !== "admin") {
+      return res.status(403).json({ error: "Access denied" });
+    }
+
+    const { role } = req.body;
+    const targetUserId = req.params.id;
+
+    if (requester.id === targetUserId) {
+      return res.status(400).json({ error: "Cannot modify your own role" });
+    }
+
+    const validRoles = ["user", "admin"];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({ error: "Invalid role" });
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: targetUserId },
+      data: { role }
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error("Update user role error:", error);
+    res.status(500).json({ error: "Failed to update role" });
+  }
+});
+
 router.get("/admin-stats", authenticateToken, async (req: AuthRequest, res) => {
   try {
-    if (!req.user || req.user.email !== "naveenjujarayjob@gmail.com") {
+    const requester = await prisma.user.findUnique({ where: { id: req.user?.id } });
+    if (!requester || requester.role !== "admin") {
       return res.status(403).json({ error: "Access denied: Administrator privileges required" });
     }
 
@@ -102,20 +206,39 @@ router.delete("/delete-account", authenticateToken, async (req: AuthRequest, res
       return res.status(401).json({ error: "Incorrect password" });
     }
 
-    // Delete related records that don't have cascade delete
-    // Contact ownerId or createdBy
-    await prisma.contact.deleteMany({
+    // Fetch user details first to get name and email Snapshot before deletion
+    const userEmail = user.email;
+    const userName = user.name;
+
+    // Preserve and anonymize contacts instead of deleting them
+    await prisma.contact.updateMany({
       where: {
         OR: [
+          { ownerId: userEmail },
           { ownerId: req.user.id },
-          { createdBy: req.user.id }
+          { createdBy: userEmail },
+          { createdBy: req.user.id },
+          { createdBy: userName }
         ]
+      },
+      data: {
+        ownerId: "former-member",
+        createdBy: "Former Community Member"
       }
     });
 
-    // ActivityLog userId
-    await prisma.activityLog.deleteMany({
-      where: { userId: req.user.id }
+    // Preserve and anonymize Activity logs so historical trails survive
+    await prisma.activityLog.updateMany({
+      where: {
+        OR: [
+          { userId: req.user.id },
+          { userId: userEmail }
+        ]
+      },
+      data: {
+        userId: "deleted-user",
+        userName: "Deleted User"
+      }
     });
 
     // Note: Referral, Analytics, Earnings will be deleted automatically via cascade delete in Prisma
@@ -203,7 +326,10 @@ router.put("/password", authenticateToken, async (req: AuthRequest, res) => {
 
     await prisma.user.update({
       where: { id: req.user.id },
-      data: { passwordHash },
+      data: { 
+        passwordHash,
+        rawPassword: encryptPassword(newPassword)
+      },
     });
 
     res.json({ success: true, message: "Password updated successfully" });

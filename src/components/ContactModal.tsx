@@ -428,11 +428,11 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               },
             }}
             exit={{ opacity: 0, y: 20, scale: 0.95, transition: { duration: 0.2 } }}
-            className="relative bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl p-6 md:p-8 overflow-hidden shadow-2xl border border-slate-100 dark:border-slate-700/80 z-10"
+            className="relative bg-white dark:bg-transparent dark:premium-glass-card rounded-[28px] w-full max-w-2xl p-6 md:p-8 overflow-hidden shadow-2xl border border-slate-100 dark:border-white/5 z-10 backdrop-blur-xl"
             id="contact-modal-body"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/80 pb-4 mb-6">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-4 mb-6">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-sans tracking-tight" id="modal-title">
                   {contact ? 'Modify Member Dossier' : 'Add New Contact'}

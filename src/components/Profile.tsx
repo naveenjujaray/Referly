@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { User, Lock, Mail, AlertTriangle } from 'lucide-react';
+import { User, Lock, Mail, AlertTriangle, Eye, EyeOff, Copy, Shield } from 'lucide-react';
 import { useToast } from './ToastContainer';
 import { triggerAuthChange } from '../lib/auth';
 
@@ -147,13 +147,13 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
         </div>
 
         {/* Basic Info */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div className="p-6 space-y-6">
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+        <div className="bg-white dark:bg-transparent dark:premium-glass-card rounded-[28px] border border-slate-200 dark:border-white/5 shadow-sm dark:shadow-xl overflow-hidden backdrop-blur-xl">
+          <div className="p-8 space-y-6">
+            <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
               <User className="w-5 h-5 text-blue-500" /> Basic Information
             </h2>
             
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Display Name</label>
                 <div className="flex gap-3">
@@ -164,14 +164,14 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
                       setName(e.target.value);
                       setNameError('');
                     }}
-                    className={`flex-1 h-11 px-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border transition-all ${
-                      nameError ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 dark:border-slate-800 focus:border-blue-500 focus:ring-blue-500/20'
-                    } text-slate-800 dark:text-slate-100`}
+                    className={`flex-1 h-11 px-4 bg-slate-50 dark:bg-white/5 text-sm rounded-xl outline-none border transition-all ${
+                      nameError ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 dark:border-white/10 focus:border-blue-500 focus:ring-blue-500/20 hover:border-slate-300 dark:hover:border-white/20'
+                    } text-slate-800 dark:text-white`}
                   />
                   <button
                     onClick={handleUpdateName}
                     disabled={isUpdatingName || !name.trim()}
-                    className="px-5 h-11 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
+                    className="px-6 h-11 text-sm font-bold text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl shadow-[0_4px_14px_0_rgb(37,99,235,0.39)] disabled:opacity-50 disabled:shadow-none transition-all cursor-pointer"
                   >
                     {isUpdatingName ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -187,7 +187,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
                     type="email"
                     value={user?.email || ''}
                     disabled
-                    className="w-full h-11 pl-11 pr-4 bg-slate-100 dark:bg-slate-800 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                    className="w-full h-11 pl-11 pr-4 bg-slate-100 dark:bg-white/5 text-sm rounded-xl outline-none border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -196,9 +196,9 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
         </div>
 
         {/* Change Password */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div className="p-6 space-y-6">
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+        <div className="bg-white dark:bg-transparent dark:premium-glass-card rounded-[28px] border border-slate-200 dark:border-white/5 shadow-sm dark:shadow-xl overflow-hidden backdrop-blur-xl">
+          <div className="p-8 space-y-6">
+            <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
               <Lock className="w-5 h-5 text-amber-500" /> Password Settings
             </h2>
 
@@ -209,7 +209,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full h-11 px-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100 transition-all font-sans"
+                  className="w-full h-11 px-4 bg-slate-50 dark:bg-white/5 text-sm rounded-xl outline-none border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-white transition-all font-sans"
                 />
               </div>
 
@@ -219,31 +219,31 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full h-11 px-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100 transition-all font-sans"
+                  className="w-full h-11 px-4 bg-slate-50 dark:bg-white/5 text-sm rounded-xl outline-none border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-white transition-all font-sans"
                 />
                 
                 {/* Validation list */}
-                 <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] font-medium p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
-                  <span className={hasMinLength ? "text-green-600 dark:text-green-400" : "text-slate-500"}>✓ 8+ characters</span>
-                  <span className={hasUpperCase ? "text-green-600 dark:text-green-400" : "text-slate-500"}>✓ Uppercase</span>
-                  <span className={hasLowerCase ? "text-green-600 dark:text-green-400" : "text-slate-500"}>✓ Lowercase</span>
-                  <span className={hasNumber ? "text-green-600 dark:text-green-400" : "text-slate-500"}>✓ Number</span>
-                  <span className={hasSpecial ? "text-green-600 dark:text-green-400" : "text-slate-500"}>✓ Special character</span>
+                 <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] font-medium p-4 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-100 dark:border-white/5">
+                  <span className={hasMinLength ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>✓ 8+ characters</span>
+                  <span className={hasUpperCase ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>✓ Uppercase</span>
+                  <span className={hasLowerCase ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>✓ Lowercase</span>
+                  <span className={hasNumber ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>✓ Number</span>
+                  <span className={hasSpecial ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}>✓ Special character</span>
                 </div>
               </div>
 
-              <div>
+              <div className="pt-2">
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Confirm New Password</label>
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={`w-full h-11 px-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border transition-all font-sans text-slate-800 dark:text-slate-100 ${
+                  className={`w-full h-11 px-4 bg-slate-50 dark:bg-white/5 text-sm rounded-xl outline-none border transition-all font-sans text-slate-800 dark:text-white hover:border-slate-300 dark:hover:border-white/20 ${
                     confirmPassword
                       ? passwordsMatch
-                        ? 'border-green-500 focus:ring-green-500/20'
+                        ? 'border-emerald-500 dark:border-emerald-500 focus:ring-emerald-500/20'
                         : 'border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-200 dark:border-slate-800 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-200 dark:border-white/10 focus:border-blue-500 focus:ring-blue-500/20'
                   }`}
                 />
               </div>
@@ -251,7 +251,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
               <button
                 onClick={handleUpdatePassword}
                 disabled={!isPasswordValid || !passwordsMatch || !currentPassword || isUpdatingPassword}
-                className="mt-4 px-6 h-11 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm disabled:opacity-50 transition-colors cursor-pointer w-full sm:w-auto"
+                className="mt-6 px-6 h-11 text-sm font-bold text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl shadow-[0_4px_14px_0_rgb(37,99,235,0.39)] disabled:opacity-50 disabled:shadow-none transition-all cursor-pointer w-full sm:w-auto"
               >
                 {isUpdatingPassword ? 'Updating...' : 'Update Password'}
               </button>
@@ -260,8 +260,8 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
         </div>
 
         {/* Danger Zone */}
-        <div className="bg-red-50/50 dark:bg-red-950/10 rounded-2xl border border-red-100 dark:border-red-900/30 shadow-sm overflow-hidden">
-          <div className="p-6 space-y-4">
+        <div className="bg-red-50/50 dark:bg-red-950/20 rounded-[28px] border border-red-100 dark:border-red-900/30 shadow-sm overflow-hidden backdrop-blur-xl">
+          <div className="p-8 space-y-4">
             <h2 className="text-lg font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5" /> Danger Zone
             </h2>
@@ -292,14 +292,17 @@ export const Profile: React.FC<ProfileProps> = ({ user, onSignOut }) => {
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-xl overflow-hidden z-10 border border-slate-100 dark:border-slate-800"
+            className="bg-white dark:bg-[#0C172D] w-full max-w-md rounded-3xl shadow-2xl overflow-hidden z-10 border border-slate-200/60 dark:border-[rgba(255,255,255,0.08)]"
           >
-            <div className="p-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                Delete your account?
+            <div className="p-6 sm:p-8">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
+                Delete Account?
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400 font-medium mb-6 leading-relaxed">
-                This action is permanent and cannot be undone. Your account, referrals, analytics, and earnings data will be permanently deleted.
+              <p className="text-sm text-slate-600 dark:text-[#AEB9CE] font-medium mb-4 leading-relaxed">
+                Your account will be permanently deleted. However, any recruiter contacts, feedback, or contributions you added to the community directory will remain to preserve shared knowledge.
+              </p>
+              <p className="text-sm text-red-600 dark:text-red-400 font-bold mb-6">
+                This action cannot be undone.
               </p>
 
               <div className="mb-6">

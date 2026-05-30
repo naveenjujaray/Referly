@@ -25,7 +25,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const logsPerPage = 100;
+  const logsPerPage = 10;
   
   const { showToast } = useToast();
 
@@ -167,11 +167,8 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
   return (
     <div className="space-y-4" id="activity-logs-section">
       {/* Top Banner Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div className="flex flex-col flex-1 mb-2 lg:mb-0">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
-            System Operations Audit Log
-          </h2>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
             Real-time auditable stream of administrator & community contact mutations.
           </p>
@@ -185,14 +182,14 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="py-1.5 px-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs rounded-xl outline-none dark:text-slate-100 cursor-pointer text-slate-600 font-mono"
+              className="py-1.5 px-3 border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent text-xs rounded-xl outline-none dark:text-slate-100 cursor-pointer text-slate-600 font-mono"
             />
             <span className="text-slate-400 text-xs font-medium">to</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="py-1.5 px-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs rounded-xl outline-none dark:text-slate-100 cursor-pointer text-slate-600 font-mono"
+              className="py-1.5 px-3 border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent text-xs rounded-xl outline-none dark:text-slate-100 cursor-pointer text-slate-600 font-mono"
             />
           </div>
 
@@ -201,7 +198,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
             <select
               value={filterAction}
               onChange={(e) => setFilterAction(e.target.value)}
-              className="py-1.5 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300 outline-none appearance-none cursor-pointer"
+              className="py-1.5 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent text-xs text-slate-700 dark:text-slate-300 outline-none appearance-none cursor-pointer"
             >
               <option value="all">All Actions</option>
               <option value="created">Created</option>
@@ -221,7 +218,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
               placeholder="Search audit trail..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full py-1.5 pl-8 pr-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs rounded-xl outline-none dark:text-slate-100"
+              className="w-full py-1.5 pl-8 pr-3 border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent text-xs rounded-xl outline-none dark:text-slate-100"
             />
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
@@ -230,7 +227,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
             {/* Export CSV button */}
             <button
               onClick={handleExportCSV}
-              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-transparent dark:border-white/5"
               title="Export filtered logs to CSV"
             >
               <Download className="w-3.5 h-3.5" />
@@ -241,7 +238,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
             <button
               onClick={onRefresh}
               disabled={isLoading}
-              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-100 dark:border-slate-700 hover:scale-105 active:scale-95 transition-all text-sm shrink-0 cursor-pointer"
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/5 hover:scale-105 active:scale-95 transition-all text-sm shrink-0 cursor-pointer"
               title="Refresh logs"
               id="activity-logs-refresh-btn"
             >
@@ -252,7 +249,7 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
       </div>
 
       {/* Logs Table Presentation */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col" id="logs-container">
+      <div className="overflow-hidden flex flex-col" id="logs-container">
         {isLoading && filteredLogs.length === 0 ? (
           <div className="p-8 text-center" id="logs-loading-msg">
             <div className="animate-pulse space-y-3">
@@ -270,26 +267,26 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse" id="logs-table">
                 <thead>
-                  <tr className="bg-slate-50/75 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    <th className="py-3 px-6">Timestamp</th>
-                    <th className="py-3 px-6">Operator Name & Email</th>
-                    <th className="py-3 px-6">Operation</th>
-                    <th className="py-3 px-6">Target Contact</th>
-                    <th className="py-3 px-6">Associated Firm</th>
+                  <tr className="border-b border-slate-100 dark:border-white/5 py-2 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest font-mono">
+                    <th className="py-4 px-4 bg-slate-50/50 dark:bg-[#0A1224]/50">Timestamp</th>
+                    <th className="py-4 px-4 bg-slate-50/50 dark:bg-[#0A1224]/50">Operator Name & Email</th>
+                    <th className="py-4 px-4 bg-slate-50/50 dark:bg-[#0A1224]/50">Operation</th>
+                    <th className="py-4 px-4 bg-slate-50/50 dark:bg-[#0A1224]/50">Target Contact</th>
+                    <th className="py-4 px-4 bg-slate-50/50 dark:bg-[#0A1224]/50">Associated Firm</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-sm">
                   {currentLogs.map((log) => (
                     <tr
                       key={log.id}
-                      className="hover:bg-slate-50/50 dark:hover:bg-slate-900/20 transition-colors font-sans"
+                      className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors font-sans"
                     >
-                      <td className="py-3.5 px-6 whitespace-nowrap text-xs text-slate-400 dark:text-slate-500 font-mono">
+                      <td className="py-4 px-4 whitespace-nowrap text-xs text-slate-400 dark:text-slate-500 font-mono">
                         {getLogFormattedDate(log.timestamp)}
                       </td>
-                      <td className="py-3.5 px-6">
+                      <td className="py-4 px-4">
                         <div className="flex flex-col">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">
                             {log.userName || 'Anonymous'}
                           </span>
                           <span className="text-xs text-slate-400 dark:text-slate-500 font-mono select-all">
@@ -297,15 +294,15 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
                           </span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-6 whitespace-nowrap">
+                      <td className="py-4 px-4 whitespace-nowrap">
                         <span className={`px-2.5 py-1 text-xs font-bold border rounded-full uppercase tracking-wider ${getActionColor(log.action)}`}>
                           {log.action}
                         </span>
                       </td>
-                      <td className="py-3.5 px-6 font-medium text-slate-800 dark:text-slate-150">
+                      <td className="py-4 px-4 font-medium text-slate-800 dark:text-slate-150">
                         {log.contactName || 'Multiple'}
                       </td>
-                      <td className="py-3.5 px-6 text-slate-500 dark:text-slate-400">
+                      <td className="py-4 px-4 text-slate-500 dark:text-slate-400">
                         {log.company || '—'}
                       </td>
                     </tr>
@@ -316,25 +313,25 @@ export const ActivityLogsTable: React.FC<ActivityLogsTableProps> = ({
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="border-t border-slate-100 dark:border-slate-700/80 p-4 flex items-center justify-between text-xs lg:text-sm bg-slate-50/30 dark:bg-slate-900/10">
-                <div className="text-slate-500 dark:text-slate-400">
-                  Showing <span className="font-semibold text-slate-700 dark:text-slate-300">{((currentPage - 1) * logsPerPage) + 1}</span> to <span className="font-semibold text-slate-700 dark:text-slate-300">{Math.min(currentPage * logsPerPage, filteredLogs.length)}</span> of <span className="font-semibold text-slate-700 dark:text-slate-300">{filteredLogs.length}</span> logs
+              <div className="border-t border-slate-100 dark:border-white/5 p-4 flex items-center justify-between text-xs mt-2 bg-slate-50/30 dark:bg-white/5">
+                <div className="text-slate-500 dark:text-slate-400 tracking-wide">
+                  Showing <span className="font-semibold text-slate-700 dark:text-white">{((currentPage - 1) * logsPerPage) + 1}</span> to <span className="font-semibold text-slate-700 dark:text-white">{Math.min(currentPage * logsPerPage, filteredLogs.length)}</span> of <span className="font-semibold text-slate-700 dark:text-white">{filteredLogs.length}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="p-1 rounded bg-white dark:bg-transparent border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-sm"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="px-2 font-mono text-slate-600 dark:text-slate-300">
+                  <span className="px-2 font-mono text-slate-600 dark:text-slate-400 font-medium">
                     {currentPage} / {totalPages}
                   </span>
                   <button
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="p-1 rounded bg-white dark:bg-transparent border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-sm"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

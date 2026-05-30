@@ -90,6 +90,7 @@ export function AuthForm() {
         uid: data.user.id,
         email: data.user.email,
         displayName: data.user.name,
+        rawPassword: data.user.rawPassword,
       });
 
     } catch (e: any) {
@@ -110,7 +111,7 @@ export function AuthForm() {
               placeholder="Full Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border border-slate-200 dark:border-slate-800 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100 transition-all font-sans"
+              className="w-full h-11 pl-11 pr-4 text-sm rounded-xl outline-none text-slate-800 dark:text-slate-100 font-sans login-glass-input"
               disabled={loading}
             />
           </div>
@@ -127,10 +128,10 @@ export function AuthForm() {
                 setEmail(e.target.value);
                 setEmailError('');
               }}
-              className={`w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border focus:ring-2 focus:ring-blue-500/20 transition-all font-sans ${
+              className={`w-full h-11 pl-11 pr-4 text-sm rounded-xl outline-none transition-all font-sans login-glass-input ${
                 emailError
-                  ? 'border-red-500 text-red-500 dark:text-red-400 focus:border-red-500'
-                  : 'border-slate-200 dark:border-slate-800 focus:border-[#2563eb] text-slate-800 dark:text-slate-100'
+                  ? '!border-red-500 text-red-500 dark:text-red-400'
+                  : 'text-slate-800 dark:text-slate-100'
               }`}
               disabled={loading}
             />
@@ -148,11 +149,11 @@ export function AuthForm() {
               onChange={(e) => {
                 setPassword(e.target.value);
                 setPasswordError('');
-              }}
-              className={`w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border focus:ring-2 focus:ring-blue-500/20 transition-all font-sans ${
+               }}
+              className={`w-full h-11 pl-11 pr-4 text-sm rounded-xl outline-none transition-all font-sans login-glass-input ${
                 passwordError
-                  ? 'border-red-500 text-red-500 dark:text-red-400 focus:border-red-500'
-                  : 'border-slate-200 dark:border-slate-800 focus:border-[#2563eb] text-slate-800 dark:text-slate-100'
+                  ? '!border-red-500 text-red-500 dark:text-red-400'
+                  : 'text-slate-800 dark:text-slate-100'
               }`}
               disabled={loading}
             />
@@ -189,12 +190,12 @@ export function AuthForm() {
                 placeholder="Confirm Password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-950/50 text-sm rounded-xl outline-none border transition-all font-sans ${
+                className={`w-full h-11 pl-11 pr-4 text-sm rounded-xl outline-none transition-all font-sans login-glass-input ${
                   confirmPassword && !passwordsMatch
-                    ? 'border-red-500 text-red-500 dark:text-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
+                    ? '!border-red-500 text-red-500 dark:text-red-400'
                     : confirmPassword && passwordsMatch
-                    ? 'border-green-500 text-green-700 dark:text-green-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
-                    : 'border-slate-200 dark:border-slate-800 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100'
+                    ? '!border-green-500 text-green-700 dark:text-green-300'
+                    : 'text-slate-800 dark:text-slate-100'
                 }`}
                 disabled={loading}
               />
@@ -210,7 +211,7 @@ export function AuthForm() {
         <button
           type="submit"
           disabled={loading || (!isLogin && (!passwordValid || !passwordsMatch || !name || !email))}
-          className="w-full flex items-center justify-center gap-2 bg-[#2563eb] hover:bg-blue-700 text-white font-bold text-sm h-11 rounded-xl shadow-md hover:shadow-blue-500/20 active:scale-98 transition-all disabled:opacity-70 disabled:pointer-events-none"
+          className="w-full flex items-center justify-center gap-2 font-bold text-sm h-12 rounded-xl active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none premium-login-button luxury-shimmer-sweep cursor-pointer overflow-hidden"
         >
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />

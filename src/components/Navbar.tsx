@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Desktop & Main Header */}
-      <header className="sticky top-0 z-40 w-full bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 h-16 transition-colors shadow-sm">
+      <header className="sticky top-0 z-40 w-full bg-white/90 dark:bg-transparent dark:premium-glass-nav border-b border-slate-100 dark:border-transparent h-16 transition-colors shadow-sm backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
           
           {/* Left panel logo / launcher */}
@@ -127,36 +127,37 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Admin only Navbar button */}
             {isAdmin && (
-              <>
-                <button
-                  onClick={() => handleNavClick('admin')}
-                  className={`h-full px-2 pt-1 flex items-center justify-center text-sm transition-all cursor-pointer ${linkActiveClasses('admin')}`}
-                  id="nav-tab-admin-portal"
-                >
-                  Admin Portal
-                </button>
-                <button
-                  onClick={() => handleNavClick('admin-activity')}
-                  className={`h-full px-2 pt-1 flex items-center justify-center text-sm transition-all cursor-pointer ${linkActiveClasses('admin-activity')}`}
-                  id="nav-tab-admin-activity"
-                >
-                  Activity Logs
-                </button>
-              </>
+              <button
+                onClick={() => handleNavClick('admin')}
+                className={`h-full px-2 pt-1 flex items-center justify-center text-sm transition-all cursor-pointer ${linkActiveClasses('admin')}`}
+                id="nav-tab-admin-portal"
+              >
+                Admin Portal
+              </button>
             )}
           </nav>
 
           {/* Right Area: Theme Toggle, Profile Chip */}
           <div className="flex items-center gap-3">
             {/* Sun / Moon Light/Dark toggle element */}
-            <button
+            <motion.button
+              whileTap={{ scale: 0.85 }}
+              whileHover={{ scale: 1.05 }}
               onClick={toggleDarkMode}
-              className="p-2 border border-slate-100 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-2 border border-slate-100 dark:border-slate-800/80 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer relative overflow-hidden"
               aria-label="Toggle visual palette mode"
               id="theme-mode-toggle"
             >
-              {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+              <motion.div
+                key={isDarkMode ? 'dark' : 'light'}
+                initial={{ rotate: -180, opacity: 0, scale: 0.5 }}
+                animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                exit={{ rotate: 180, opacity: 0, scale: 0.5 }}
+                transition={{ type: "spring", stiffness: 200, damping: 10 }}
+              >
+                {isDarkMode ? <Sun className="w-4 h-4 text-cyan-400" /> : <Moon className="w-4 h-4" />}
+              </motion.div>
+            </motion.button>
 
             {/* Profile Chip with Dropdown */}
             <div className="relative">
@@ -259,7 +260,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              className="fixed inset-y-0 left-0 w-[280px] bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 shadow-2xl flex flex-col justify-between"
+              className="fixed inset-y-0 left-0 w-[280px] bg-white dark:bg-[#0a0f1e] border-r border-slate-100 dark:border-white/5 shadow-2xl flex flex-col justify-between"
               id="mobile-drawer-container"
             >
               {/* Drawer Upper content */}
@@ -321,13 +322,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       >
                         Admin Portal
                       </button>
-                      <button
-                        onClick={() => handleNavClick('admin-activity')}
-                        className={`w-full text-left px-4 py-3 rounded-xl text-sm transition-all flex items-center gap-3 cursor-pointer ${drawerLinkActiveClasses('admin-activity')}`}
-                        id="mobile-nav-admin-activity"
-                      >
-                        Activity Logs
-                      </button>
+
                     </>
                   )}
                 </div>
@@ -354,7 +349,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2">
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
                     onClick={toggleDarkMode}
                     className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-350 border border-slate-200/55 dark:border-transparent cursor-pointer text-xs font-semibold"
                     id="mobile-drawer-darkmode"
@@ -370,7 +366,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         Dark
                       </>
                     )}
-                  </button>
+                  </motion.button>
 
                   <button
                     onClick={onSignOut}

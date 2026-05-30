@@ -23,6 +23,23 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
   const [limitCount, setLimitCount] = useState<number>(10);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Mobile viewport detection
+  const [isMobile, setIsMobile] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 640;
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
   // Normalize, group and compute statistics for companies
   const treemapData = useMemo(() => {
     const companyCounts: Record<string, { total: number; active: number; emails: string[] }> = {};
@@ -124,10 +141,23 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
     // Choose color from palette based on index
     const baseColor = COLOR_PALETTE[index % COLOR_PALETTE.length];
 
-    if (width < 35 || height < 20) return null;
+    if (width < 25 || height < 15) return null;
 
-    const isLarge = width > 110 && height > 55;
-    const isMedium = width > 75 && height > 35;
+    const isLarge = width > 100 && height > 50;
+    const isMedium = width > 45 && height > 22;
+
+    const fontSizeName = isLarge ? 12 : (width < 65 || height < 30 ? 8.5 : 10);
+    const charLimit = Math.max(3, Math.floor(width / 6.5));
+    
+    // For mobile screen render only ranking number "1", "2", etc.
+    const displayName = isMobile 
+      ? `${index + 1}` 
+      : (name.length > charLimit ? `${name.substring(0, charLimit - 1)}…` : name);
+
+    const contactsLabel = width > 130 ? (value === 1 ? 'contact' : 'contacts') : 'cnt';
+
+    const showPrimary = isMobile ? (width > 15 && height > 15) : isMedium;
+    const showSecondary = !isMobile && isLarge;
 
     return (
       <g>
@@ -146,29 +176,32 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           className="transition-all duration-300 hover:brightness-105 active:scale-99"
           style={{ cursor: 'pointer' }}
         />
-        {isMedium && (
+        {showPrimary && (
           <text
             x={x + width / 2}
-            y={y + height / 2 + (isLarge ? -4 : 4)}
+            y={y + height / 2 + (showSecondary ? -5 : 3)}
             textAnchor="middle"
             fill="#ffffff"
-            fontSize={isLarge ? 12 : 10}
-            fontWeight="700"
-            className="select-none pointer-events-none drop-shadow-xs font-sans tracking-tight"
+            fontSize={fontSizeName}
+            fontWeight="800"
+            className="select-none pointer-events-none drop-shadow-[0_1.5px_4px_rgba(0,0,0,0.8)] font-sans"
+            style={{ letterSpacing: '0.06em' }}
           >
-            {name.length > (width / 7) ? `${name.substring(0, Math.floor(width / 7) - 2)}..` : name}
+            {displayName}
           </text>
         )}
-        {isLarge && (
+        {showSecondary && (
           <text
             x={x + width / 2}
-            y={y + height / 2 + 13}
+            y={y + height / 2 + 11}
             textAnchor="middle"
-            fill="rgba(255, 255, 255, 0.88)"
-            fontSize={10}
-            className="select-none pointer-events-none font-mono font-medium"
+            fill="rgba(255, 255, 255, 0.95)"
+            fontSize={9}
+            fontWeight="600"
+            className="select-none pointer-events-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)] font-mono"
+            style={{ letterSpacing: '0.04em' }}
           >
-            {value} {value === 1 ? 'contact' : 'contacts'} ({activityRate}% Act)
+            {value} {contactsLabel} ({activityRate}%)
           </text>
         )}
       </g>
@@ -176,10 +209,10 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
   };
 
   return (
-    <div id="admin-company-treemap-card" className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
+    <div id="admin-company-treemap-card" className="bg-white dark:bg-transparent dark:premium-glass-card border border-slate-200/60 dark:border-[rgba(255,255,255,0.06)] rounded-3xl p-6 shadow-sm dark:shadow-2xl space-y-6">
       
       {/* Visual Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/60 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-150/80 dark:border-white/5 pb-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
             <Building2 className="w-5.5 h-5.5" />
@@ -202,8 +235,8 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
             onClick={() => setFilterActiveOnly(p => !p)}
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
               filterActiveOnly 
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/50 text-blue-700 dark:text-blue-400' 
-                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-750'
+                ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-450/30 text-blue-700 dark:text-blue-400 shadow-xs' 
+                : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-330 hover:bg-slate-50 dark:hover:bg-white/10'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -211,15 +244,15 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           </button>
 
           {/* Limit selector */}
-          <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-55 dark:bg-slate-850 overflow-hidden">
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/10 p-0.5 bg-slate-55 dark:bg-white/5 overflow-hidden">
             {[5, 10, 20].map((num) => (
               <button
                 key={num}
                 onClick={() => setLimitCount(num)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg cursor-pointer transition-all ${
                   limitCount === num
-                    ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
-                    : 'text-slate-500 dark:text-slate-450 hover:text-slate-700 dark:hover:text-slate-300'
+                    ? 'bg-white dark:bg-white/15 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                 }`}
               >
                 Top {num}
@@ -231,7 +264,7 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
 
       {/* Dynamic Key Stat Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/40 border border-slate-100 dark:border-slate-800">
+        <div className="p-3.5 rounded-2xl bg-white/50 dark:bg-transparent dark:premium-glass-card border border-slate-150/80 dark:border-white/5 shadow-xs transition-all duration-300 hover:translate-y-[-2px] hover:shadow-md cursor-default">
           <span className="block text-[10px] uppercase font-mono tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
             Total Companies
           </span>
@@ -240,7 +273,7 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/40 border border-slate-100 dark:border-slate-800">
+        <div className="p-3.5 rounded-2xl bg-white/50 dark:bg-transparent dark:premium-glass-card border border-slate-150/80 dark:border-white/5 shadow-xs transition-all duration-300 hover:translate-y-[-2px] hover:shadow-md cursor-default">
           <span className="block text-[10px] uppercase font-mono tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
             With Active Agents
           </span>
@@ -249,7 +282,7 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/40 border border-slate-100 dark:border-slate-800">
+        <div className="p-3.5 rounded-2xl bg-white/50 dark:bg-transparent dark:premium-glass-card border border-slate-150/80 dark:border-white/5 shadow-xs transition-all duration-300 hover:translate-y-[-2px] hover:shadow-md cursor-default">
           <span className="block text-[10px] uppercase font-mono tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
             Leading Company
           </span>
@@ -258,7 +291,7 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/40 border border-slate-100 dark:border-slate-800">
+        <div className="p-3.5 rounded-2xl bg-white/50 dark:bg-transparent dark:premium-glass-card border border-slate-150/80 dark:border-white/5 shadow-xs transition-all duration-300 hover:translate-y-[-2px] hover:shadow-md cursor-default">
           <span className="block text-[10px] uppercase font-mono tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
             Top Entity Density
           </span>
@@ -276,7 +309,7 @@ export const CompanyTreemap: React.FC<CompanyTreemapProps> = ({ contacts }) => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Filter treemap companies by name..."
-          className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 outline-hidden transition-all placeholder-slate-400"
+          className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/5 text-xs focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 outline-hidden transition-all placeholder-slate-400"
         />
       </div>
 

@@ -27,6 +27,20 @@ router.get("/", authenticateToken, async (req: AuthRequest, res) => {
   }
 });
 
+router.delete("/clear", authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user || req.user.email !== "naveenjujarayjob@gmail.com") {
+      return res.status(403).json({ error: "Access denied: Administrator privileges required" });
+    }
+
+    await prisma.activityLog.deleteMany({});
+    res.json({ success: true, message: "Activity logs cleared successfully" });
+  } catch (error) {
+    console.error("Clear logs error:", error);
+    res.status(500).json({ error: "Failed to clear logs" });
+  }
+});
+
 router.post("/", authenticateToken, async (req: AuthRequest, res) => {
   try {
     const data = req.body;

@@ -16,14 +16,7 @@
       (function() {
         try {
           var theme = localStorage.getItem('theme');
-          var source = localStorage.getItem('themeSource');
-          var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = false;
-          if (source === 'manual' && theme) {
-            isDark = theme === 'dark';
-          } else {
-            isDark = systemDark;
-          }
+          var isDark = theme ? (theme === 'dark') : true;
           if (isDark) {
             document.documentElement.classList.add('dark');
             document.documentElement.style.colorScheme = 'only dark';

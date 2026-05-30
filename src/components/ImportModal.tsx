@@ -390,10 +390,10 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-          className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-2xl overflow-hidden z-10 text-slate-900 dark:text-slate-100"
+          className="relative bg-white dark:bg-transparent dark:premium-glass-card backdrop-blur-xl rounded-[28px] shadow-2xl border border-slate-100 dark:border-white/5 w-full max-w-2xl overflow-hidden z-10 text-slate-900 dark:text-slate-100"
         >
           {/* Header */}
-          <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+          <div className="px-6 py-5 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
                 <FileSpreadsheet className="w-5.5 h-5.5" />
